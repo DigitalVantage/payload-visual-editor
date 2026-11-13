@@ -47,7 +47,7 @@ Release confidence — tests that touch the real thing (real Payload config, rea
 
 ## Docs / ecosystem
 
-- [ ] (#8) Non-React integration example (vanilla HTML or Astro) in `dev/` or as a README recipe
+- [x] (#8) Non-React integration example (vanilla HTML or Astro) in `dev/` or as a README recipe
 
 ## Roadmap — Now (Nov–Dec 2026)
 

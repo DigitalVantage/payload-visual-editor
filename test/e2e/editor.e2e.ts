@@ -398,6 +398,30 @@ test.describe('visual editor', () => {
     )
   })
 
+  test('a page without React edits through plain HTML and one module script', async ({ page }) => {
+    await login(page, 'dev@payloadcms.com')
+    const id = await createTestPage(page, 'vanilla')
+    const { slug } = (await (await page.request.get(`/api/pages/${id}?depth=0`)).json()) as { slug: string }
+    await page.goto(`/admin/collections/pages/${id}`)
+    const frame = await enterLivePreview(page)
+    // `/vanilla/[slug]` is a route handler: server-rendered HTML, no React on the page
+    const siteFrame = (await (await page.locator('iframe#live-preview-iframe').elementHandle())!.contentFrame())!
+    await siteFrame.goto(new URL(`/vanilla/${slug}`, siteFrame.url()).toString())
+    await expect(frame.locator('h1')).toHaveText('E2E hero')
+    await enableEditMode(page)
+
+    await frame.locator('[data-pve-field="layout.0.heading"]').hover()
+    await expect(frame.locator('[data-pve-hover-label]')).toHaveText('Heading')
+
+    // A block op saves the draft; the page re-fetches itself on the document event
+    const chip = await hoverRowChip(frame, '[data-pve-block-type="hero"]')
+    await chip.locator('[data-pve-chip-action="duplicate"]').click()
+    await expect(frame.locator('[data-pve-block-type="hero"]')).toHaveCount(2)
+
+    await frame.locator('[data-pve-field="layout.0.heading"]').dblclick()
+    await expect(page.locator('#field-layout__0__heading')).toBeFocused()
+  })
+
   test('the setup check explains a page that never answers the handshake', async ({ page }) => {
     await openHomePageInLivePreview(page, 'dev@payloadcms.com')
     await expect(page.getByRole('button', { name: 'Edit on page' })).toBeEnabled({ timeout: 15_000 })

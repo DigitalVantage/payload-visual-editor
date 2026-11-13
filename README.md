@@ -253,6 +253,49 @@ Notes for this setup:
 - **Block operations land after autosave and a refresh** (SSR mode). The template's 100 ms autosave interval keeps that to about a second.
 - **Posts** follow the same pattern with `payloadEditable.scope({ collection: 'posts', id: post.id })` in `src/app/(frontend)/posts/[slug]/page.tsx`.
 
+## Recipe: without React
+
+The React package is a thin adapter. Everything the page needs lives in `@digitalvantage/payload-visual-editor-core`, which has no dependencies and runs in any framework or none: attribute helpers (`pveAttr`) for the markup and `initVisualEditing` to mount the SDK.
+
+**Markup.** `pveAttr.scope`, `pveAttr.field`, `pveAttr.row` and `pveAttr.container` return the same attribute records as `payloadEditable`. Spread them where your templates allow it (Astro: `<h1 {...pveAttr.field('layout.0.heading')}>`), or write the attributes by hand:
+
+```html
+<main data-pve-scope="collection:pages;id:42">
+  <div data-pve-container="layout">
+    <section data-pve-field="layout.0" data-pve-row="6650a1…" data-pve-block-type="hero">
+      <h1 data-pve-field="layout.0.heading">Welcome</h1>
+    </section>
+  </div>
+</main>
+```
+
+Emit them only for previews, so public HTML stays clean (the core helpers have no global switch like `configurePayloadEditable`).
+
+**SDK and live updates.** Server-rendered pages follow Payload's SSR preview mode: on every save or autosave, Live Preview posts `payload-document-event` to the page, which renders again. Without a framework router, fetch the page and swap the edited part:
+
+```html
+<script type="module">
+  // With a bundler (Vite, Astro, …): import from '@digitalvantage/payload-visual-editor-core'
+  import { initVisualEditing } from 'https://cdn.jsdelivr.net/npm/@digitalvantage/payload-visual-editor-core@1/+esm'
+
+  const serverURL = 'https://cms.example.com' // the admin's origin
+  initVisualEditing({ draft: true, serverURL })
+
+  window.addEventListener('message', async (event) => {
+    if (event.origin !== serverURL || event.data?.type !== 'payload-document-event') return
+    const html = await (await fetch(location.href, { credentials: 'include' })).text()
+    const next = new DOMParser().parseFromString(html, 'text/html').querySelector('main')
+    if (next) document.querySelector('main').replaceWith(next)
+  })
+  // Tells Live Preview the page is listening, as RefreshRouteOnSave does
+  window.parent.postMessage({ ready: true, type: 'payload-live-preview' }, serverURL)
+</script>
+```
+
+The SDK notices the swapped markup on its own, and block operations wait for it with the same pending shimmer as SSR mode, so the collection needs drafts with autosave. Pass `draft` as whatever your preview route knows (`true` when it renders the draft). Client-side rendering works too: `subscribe` from [`@payloadcms/live-preview`](https://payloadcms.com/docs/live-preview/client) delivers each change, and re-rendering the marked markup is all the SDK needs.
+
+The playground runs this page: [`dev/app/(frontend)/vanilla/[slug]/route.ts`](./dev/app/(frontend)/vanilla/%5Bslug%5D/route.ts) returns plain HTML and one module script, and an e2e test edits it.
+
 ## Cross-origin setups
 
 The default documented path is a single Next app serving both the site and `/admin` (same origin, nothing to configure). When the site runs on **another origin**, separate what the editor needs from what your data fetching needs.

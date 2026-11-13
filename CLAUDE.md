@@ -11,7 +11,7 @@ Open-source inline visual editor plugin for Payload CMS 3.x (target `payload@^3.
 | `packages/plugin` | `@digitalvantage/payload-visual-editor` | Payload plugin: config mutation + admin-side controller (injected via `edit.beforeDocumentControls`) |
 | `packages/core` | `@digitalvantage/payload-visual-editor-core` | Site SDK, vanilla TS, **zero runtime deps**: protocol, attrs, scanner, bridge, overlay |
 | `packages/react` | `@digitalvantage/payload-visual-editor-react` | React adapter: `<VisualEditing/>`, `payloadEditable()` |
-| `dev` | private | Next + Payload playground: `pages`/`posts`/`categories`/`edge-cases`/`media` collections, `header` global, `/client-mode/[slug]` + `/ssr-mode/[slug]` + `/posts/[slug]` + `/edge-cases/[slug]` |
+| `dev` | private | Next + Payload playground: `pages`/`posts`/`categories`/`edge-cases`/`media` collections, `header` global, `/client-mode/[slug]` + `/ssr-mode/[slug]` + `/posts/[slug]` + `/edge-cases/[slug]` + `/vanilla/[slug]` (framework-free HTML route) |
 | `test` | private | vitest int tests (`int/`), Playwright e2e (`e2e/`, drives `dev/`) |
 
 ## Commands
