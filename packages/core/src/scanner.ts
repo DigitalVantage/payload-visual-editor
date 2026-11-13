@@ -93,6 +93,7 @@ const isOverlayMutation = (mutation: MutationRecord): boolean => {
  * and notifies `onChange` only when the region set actually changed.
  */
 export class RegionRegistry {
+  private byElement = new Map<Element, ScannedRegion>()
   private readonly debounceMs: number
   private lastSignature: null | string = null
   private observer: MutationObserver | null = null
@@ -113,12 +114,9 @@ export class RegionRegistry {
     return this.scanned
   }
 
+  /** Looked up on every pointer move, hence the index. */
   regionForElement(element: Element): ScannedRegion | undefined {
-    // Prefer the field/row region when an element carries both field and container attrs
-    return (
-      this.scanned.find((region) => region.element === element && region.kind !== 'container') ??
-      this.scanned.find((region) => region.element === element)
-    )
+    return this.byElement.get(element)
   }
 
   start(): void {
@@ -154,6 +152,13 @@ export class RegionRegistry {
 
   private rescan(): void {
     this.scanned = scanRegions(this.root)
+    this.byElement = new Map()
+    for (const region of this.scanned) {
+      // Prefer the field/row region when an element carries both field and container attrs
+      if (!this.byElement.has(region.element) || this.byElement.get(region.element)!.kind === 'container') {
+        this.byElement.set(region.element, region)
+      }
+    }
     const signature = this.scanned.map((region) => region.regionId).join('\n')
     if (signature !== this.lastSignature) {
       this.lastSignature = signature

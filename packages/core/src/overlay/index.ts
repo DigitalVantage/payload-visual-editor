@@ -182,7 +182,7 @@ export class OverlayRenderer {
     this.flashTimer = setTimeout(() => {
       this.flashTimer = null
       this.flashTarget = null
-      this.refresh()
+      this.drawBoxes()
     }, FLASH_MS)
 
     this.flashBox.style.display = 'block'
@@ -192,15 +192,28 @@ export class OverlayRenderer {
         easing: 'ease-out',
       })
     }
-    this.refresh()
+    this.drawBoxes()
   }
 
+  /** Repositions everything: after scroll, resize and page re-renders. */
   refresh(): void {
-    if (!this.box || !this.label || !this.lockedBox || !this.lockedLabel) {
+    if (!this.layer) {
       return
     }
     for (const hook of this.refreshHooks) {
       hook()
+    }
+    this.drawBoxes()
+  }
+
+  /**
+   * Repositions the hover, lock and flash boxes only. A new hover or lock
+   * moves nothing else, so it skips the refresh hooks: with every region
+   * outlined, those read hundreds of rects.
+   */
+  private drawBoxes(): void {
+    if (!this.box || !this.label || !this.lockedBox || !this.lockedLabel) {
+      return
     }
     if (this.flashBox) {
       if (this.flashTarget?.isConnected) {
@@ -245,7 +258,7 @@ export class OverlayRenderer {
       this.resizeObserver = new ResizeObserver(this.scheduleRefresh)
       this.resizeObserver.observe(target.element)
     }
-    this.refresh()
+    this.drawBoxes()
   }
 
   /** The persistent "selected" highlight after a click. */
@@ -260,7 +273,7 @@ export class OverlayRenderer {
       this.lockedResizeObserver = new ResizeObserver(this.scheduleRefresh)
       this.lockedResizeObserver.observe(target.element)
     }
-    this.refresh()
+    this.drawBoxes()
   }
 
   unmount(): void {

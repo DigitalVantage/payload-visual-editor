@@ -368,6 +368,19 @@ The plugin never moves document data itself. Edits land in the regular Payload d
 
 On the page, the overlay renders inside a shadow root, so site CSS cannot restyle or hide it, and in the browser's top layer (`popover="manual"`), so it stays on top of the site's own modals (`showModal()`) and popovers and keeps tracking the viewport when the site sets a `transform` or `filter` on `body`. While a site modal is open, the overlay moves into it, because the browser makes everything outside an open modal unclickable. Browsers without the Popover API (Safari before 17, Firefox before 125) fall back to a maximum `z-index`.
 
+### Performance
+
+Measured in Chromium on a page of 100 blocks (801 marked regions) and 300 blocks (2,401), with the CPU slowed down 4× to stand in for a mid-range laptop. Times are medians per event.
+
+| | 100 blocks | 300 blocks |
+|---|---|---|
+| Rescan after a DOM change (debounced, 100 ms) | 1.0 ms | 3.1 ms |
+| Pointer move over the page | 1.0 ms | 1.3 ms |
+| Pointer move, **Outline all** on | 1.0 ms | 1.3 ms |
+| Scroll frame, **Outline all** on | 1.0 ms | 0.9 ms |
+
+Hovering and selecting redraw only their own boxes, and outlines are measured only near the viewport (an `IntersectionObserver`), so scrolling costs the same on a long page as on a short one. Before 1.2.0, with **Outline all** on, the same 300-block page took 10.1 ms per pointer move and 13.3 ms per scroll frame.
+
 ### Why explicit attributes, not stega
 
 Some CMSs map the page to content by hiding invisible characters inside every string (stega encoding). It needs no markup, but the encoded strings leak everywhere: `===` comparisons and `switch` on content values fail, string lengths change, slugs, `<meta>` tags and JSON-LD carry the characters unless every one is cleaned, and copy-paste takes them along. It also covers text only: images, numbers, relationships and rows have nowhere to hide the marker.
