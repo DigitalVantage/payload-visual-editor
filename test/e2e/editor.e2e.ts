@@ -194,6 +194,49 @@ test.describe('visual editor', () => {
     await expect(frame.locator('[data-pve-block-type="hero"]')).toHaveCount(2)
   })
 
+  test('a transformed body does not pull the overlay off its regions', async ({ page }) => {
+    await login(page, 'dev@payloadcms.com')
+    // `transform` on body re-anchors position: fixed to the body, so a fixed
+    // overlay scrolls with the page; the top layer is anchored to the viewport
+    const { frame } = await openTestPage(page, 'hostile-css-transform')
+
+    const heading = frame.locator('[data-pve-field="layout.0.heading"]')
+    // The page starts a viewport down: hovering scrolls it into view
+    await heading.hover()
+    expect(await heading.evaluate(() => window.scrollY)).toBeGreaterThan(100)
+    const hoverBox = frame.locator('[data-pve-hover-box]')
+    await expect(hoverBox).toBeVisible()
+    const [boxRect, headingRect] = await Promise.all([hoverBox.boundingBox(), heading.boundingBox()])
+    expect(Math.abs(boxRect!.y - headingRect!.y)).toBeLessThan(2)
+
+    const chip = await hoverRowChip(frame, '[data-pve-block-type="hero"]')
+    await chip.locator('[data-pve-chip-action="duplicate"]').click()
+    await expect(frame.locator('[data-pve-block-type="hero"]')).toHaveCount(2)
+  })
+
+  test('the overlay stays on top of, and usable in, a modal dialog the site opens', async ({ page }) => {
+    await login(page, 'dev@payloadcms.com')
+    const { frame } = await openTestPage(page, 'hostile-css-modal')
+    // Reopen it now that edit mode is on: the dialog enters the top layer after
+    // the overlay, and everything outside it turns inert
+    await frame.locator('dialog[data-modal-frame]').evaluate((dialog: HTMLDialogElement) => {
+      dialog.close()
+      dialog.showModal()
+    })
+
+    const heading = frame.locator('[data-pve-field="layout.0.heading"]')
+    await heading.hover()
+    const hoverBox = frame.locator('[data-pve-hover-box]')
+    await expect(hoverBox).toBeVisible()
+    const [boxRect, headingRect] = await Promise.all([hoverBox.boundingBox(), heading.boundingBox()])
+    expect(Math.abs(boxRect!.y - headingRect!.y)).toBeLessThan(2)
+
+    // A click lands on the chip, not on the dialog underneath
+    const chip = await hoverRowChip(frame, '[data-pve-block-type="hero"]')
+    await chip.locator('[data-pve-chip-action="duplicate"]').click()
+    await expect(frame.locator('[data-pve-block-type="hero"]')).toHaveCount(2)
+  })
+
   test('double-click-to-edit focuses the admin form field', async ({ page }) => {
     await login(page, 'dev@payloadcms.com')
     // Throwaway page: the shared home draft accumulates blocks across runs,

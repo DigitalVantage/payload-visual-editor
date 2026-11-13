@@ -11,5 +11,17 @@ div:empty { display: none !important; }
 body { text-transform: uppercase; letter-spacing: 0.3em; line-height: 3; font-size: 22px; }
 `
 
-/** Rendered on pages whose slug starts with `hostile-css` (see `client-mode/[slug]`). */
-export const HostileCss: React.FC = () => <style>{HOSTILE_CSS}</style>
+// A transform on body makes it the containing block of every `position: fixed`
+// descendant, so a fixed overlay scrolls away with the page. The padding gives
+// the page something to scroll.
+const TRANSFORM_CSS = `
+body { transform: translateZ(0); padding-top: 100vh; }
+`
+
+/**
+ * Rendered on pages whose slug starts with `hostile-css` (see `client-mode/[slug]`);
+ * `hostile-css-transform` adds a transformed body.
+ */
+export const HostileCss: React.FC<{ transform?: boolean }> = ({ transform }) => (
+  <style>{transform ? HOSTILE_CSS + TRANSFORM_CSS : HOSTILE_CSS}</style>
+)

@@ -364,6 +364,8 @@ if (window.self !== window.top) {
 
 The plugin never moves document data itself. Edits land in the regular Payload document form — the same one the sidebar shows — and reach the page through the stock Live Preview pipeline. The editor channel between the admin and the site SDK carries only intent and metadata: which region was clicked, which block operation was requested, whether edit mode is on. That is why save, publish, autosave, versions, locales and every field type keep working unchanged.
 
+On the page, the overlay renders inside a shadow root, so site CSS cannot restyle or hide it, and in the browser's top layer (`popover="manual"`), so it stays on top of the site's own modals (`showModal()`) and popovers and keeps tracking the viewport when the site sets a `transform` or `filter` on `body`. While a site modal is open, the overlay moves into it, because the browser makes everything outside an open modal unclickable. Browsers without the Popover API (Safari before 17, Firefox before 125) fall back to a maximum `z-index`.
+
 ### Why explicit attributes, not stega
 
 Some CMSs map the page to content by hiding invisible characters inside every string (stega encoding). It needs no markup, but the encoded strings leak everywhere: `===` comparisons and `switch` on content values fail, string lengths change, slugs, `<meta>` tags and JSON-LD carry the characters unless every one is cleaned, and copy-paste takes them along. It also covers text only: images, numbers, relationships and rows have nowhere to hide the marker.

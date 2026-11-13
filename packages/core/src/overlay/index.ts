@@ -1,5 +1,6 @@
 import { PVE_OVERLAY_ATTR as LAYER_ATTR } from '../attrs.js'
 import { ACCENT, ACCENT_FILL, ACCENT_FILL_SOFT } from './theme.js'
+import { keepInTopLayer, type TopLayer } from './topLayer.js'
 
 const LABEL_HEIGHT = 20
 const FLASH_MS = 1200
@@ -45,15 +46,17 @@ export type OverlayHoverTarget = {
 // The host is the one overlay element in the site's DOM, so it is the one
 // site CSS can reach (`div { display: none !important }`, `* { … }`): inline
 // `!important` beats every site stylesheet, and `all: initial` stops
-// typography and the like from being inherited into the shadow tree.
+// typography and the like from being inherited into the shadow tree (and
+// drops the UA `[popover]` box styles). The z-index only matters where the
+// top layer is unavailable.
 const HOST_CSS =
   'all:initial !important;display:block !important;position:fixed !important;inset:0 !important;' +
   'pointer-events:none !important;z-index:2147483000 !important;'
 
 /**
- * Single fixed, pointer-events:none layer appended to <body>, inside an open
- * shadow root so site CSS cannot restyle it (site selectors stop at the
- * shadow boundary). Site CSS is never mutated; chips re-enable pointer events
+ * Single fixed, pointer-events:none layer appended to <body> and shown in the
+ * top layer (see `keepInTopLayer`), inside an open shadow root so site CSS
+ * cannot restyle it (site selectors stop at the shadow boundary). Site CSS is never mutated; chips re-enable pointer events
  * locally. The layer is position:fixed so getBoundingClientRect viewport
  * coords map 1:1 — no scroll offset math, and Live Preview's iframe zoom
  * scales everything together.
@@ -74,6 +77,7 @@ export class OverlayRenderer {
   private rafId: null | number = null
   private readonly refreshHooks = new Set<() => void>()
   private resizeObserver: null | ResizeObserver = null
+  private topLayer: null | TopLayer = null
 
   private readonly scheduleRefresh = (): void => {
     if (this.rafId !== null) {
@@ -152,7 +156,7 @@ export class OverlayRenderer {
       `background:${ACCENT_FILL};border-radius:2px;`
     layer.appendChild(flashBox)
 
-    doc.body.appendChild(host)
+    this.topLayer = keepInTopLayer(host)
     this.host = host
     this.layer = layer
     this.box = box
@@ -282,6 +286,8 @@ export class OverlayRenderer {
       this.flashTimer = null
     }
     this.flashTarget = null
+    this.topLayer?.dispose()
+    this.topLayer = null
     this.host.remove()
     this.host = null
     this.layer = null

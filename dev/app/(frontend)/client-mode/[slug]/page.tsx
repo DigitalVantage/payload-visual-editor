@@ -6,6 +6,7 @@ import React from 'react'
 import type { HeaderData, PageDoc } from '@/lib/types'
 
 import { HostileCss } from '@/components/HostileCss'
+import { ModalFrame } from '@/components/ModalFrame'
 
 import { PageClient } from './page.client'
 
@@ -13,7 +14,9 @@ export const dynamic = 'force-dynamic'
 
 // `?preview=published` makes the page claim it renders published content —
 // e2e uses it to exercise the admin's draft warning. A `hostile-css` slug
-// prefix adds site CSS that a naively mounted overlay would not survive.
+// prefix adds site CSS that a naively mounted overlay would not survive;
+// `hostile-css-transform` also transforms body, `hostile-css-modal` renders
+// the page inside a modal dialog.
 export default async function ClientModePage({
   params,
   searchParams,
@@ -35,10 +38,12 @@ export default async function ClientModePage({
     notFound()
   }
 
+  const content = <PageClient draft={preview !== 'published'} header={header as HeaderData} initialPage={page} />
+
   return (
     <>
-      {slug.startsWith('hostile-css') && <HostileCss />}
-      <PageClient draft={preview !== 'published'} header={header as HeaderData} initialPage={page} />
+      {slug.startsWith('hostile-css') && <HostileCss transform={slug.startsWith('hostile-css-transform')} />}
+      {slug.startsWith('hostile-css-modal') ? <ModalFrame>{content}</ModalFrame> : content}
     </>
   )
 }

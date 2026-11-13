@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Added
 
 - The selected region's label is a breadcrumb of its enclosing blocks (`Hero › Card › Title`), so nested blocks are easier to tell apart. Past four levels the outermost give way to `…`. The hover label stays short.
+- The page overlay renders in the browser's top layer (`popover="manual"` on the `[data-pve-overlay]` host), so a site's modal dialog (`showModal()`) or popover no longer covers it, and a `transform` / `filter` on `body` no longer pulls it off the regions it outlines. While a site modal is open the overlay moves into it, so its buttons stay clickable. Browsers without the Popover API (Safari < 17, Firefox < 125) keep the `z-index` fallback.
 
 ## [1.1.0] — 2026-11-02
 
