@@ -7,6 +7,8 @@ export type AdminBridgeOptions = {
   getTargetWindow: () => null | undefined | Window
   /** Retries per hello until the SDK acks (interval below). */
   maxHelloRetries?: number
+  /** The SDK did not ack a session's hello within the retries. */
+  onHelloTimeout?: () => void
   retryIntervalMs?: number
   /** Origin of the resolved livePreview.url — the only origin we talk to. */
   targetOrigin: string
@@ -38,6 +40,7 @@ export class AdminBridge {
   private readonly handlers = new Set<AdminMessageHandler>()
   private readonly listener = (event: MessageEvent): void => this.handleEvent(event)
   private readonly maxHelloRetries: number
+  private readonly onHelloTimeout?: () => void
   private retryTimer: null | ReturnType<typeof setInterval> = null
   private sessionId: null | string = null
   private readonly targetOrigin: string
@@ -47,6 +50,7 @@ export class AdminBridge {
   constructor(options: AdminBridgeOptions) {
     this.getTargetWindow = options.getTargetWindow
     this.maxHelloRetries = options.maxHelloRetries ?? DEFAULT_MAX_HELLO_RETRIES
+    this.onHelloTimeout = options.onHelloTimeout
     this.retryIntervalMs = options.retryIntervalMs ?? DEFAULT_RETRY_INTERVAL_MS
     this.targetOrigin = options.targetOrigin
     this.win = options.window ?? window
@@ -88,8 +92,13 @@ export class AdminBridge {
 
     let attempts = 0
     this.retryTimer = setInterval(() => {
-      if (this.acked || attempts >= this.maxHelloRetries) {
+      if (this.acked) {
         this.stopRetrying()
+        return
+      }
+      if (attempts >= this.maxHelloRetries) {
+        this.stopRetrying()
+        this.onHelloTimeout?.()
         return
       }
       attempts += 1

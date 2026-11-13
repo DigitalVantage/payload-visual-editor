@@ -246,6 +246,32 @@ describe('admin ⇄ site bridge handshake', () => {
     admin.destroy()
   })
 
+  it('reports a hello the SDK never acks once the retries run out', () => {
+    vi.useFakeTimers()
+    const onHelloTimeout = vi.fn()
+    const admin = new AdminBridge({
+      getTargetWindow: () => frames.siteContentWindow,
+      maxHelloRetries: 3,
+      onHelloTimeout,
+      retryIntervalMs: 100,
+      targetOrigin: SITE_ORIGIN,
+      window: frames.adminWindow,
+    })
+    // An SDK configured for another admin origin stays silent
+    const site = new SiteBridge({ serverURL: 'http://elsewhere.example.com', window: frames.siteWindow })
+    site.connect()
+
+    admin.startSession(helloPayload)
+    vi.advanceTimersByTime(300)
+    expect(onHelloTimeout).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(100)
+    expect(onHelloTimeout).toHaveBeenCalledTimes(1)
+    vi.advanceTimersByTime(1000)
+    expect(onHelloTimeout).toHaveBeenCalledTimes(1)
+    expect(admin.connected).toBe(false)
+    admin.destroy()
+  })
+
   it('retries hello until the iframe attaches, then stops after ack', () => {
     vi.useFakeTimers()
     const { admin, site } = createBridges()
