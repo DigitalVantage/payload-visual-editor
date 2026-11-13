@@ -390,6 +390,32 @@ test.describe('visual editor', () => {
     url.searchParams.set('preview', 'published')
     await siteFrame.goto(url.toString())
     await expect(warning).toHaveText('Preview shows published content — edits appear after publishing')
+
+    // The setup check offers the fix
+    await page.locator('.pve-diagnostics button').click()
+    await expect(page.getByRole('dialog', { name: 'Visual editor setup' })).toContainText(
+      'The page renders published content',
+    )
+  })
+
+  test('the setup check explains a page that never answers the handshake', async ({ page }) => {
+    await openHomePageInLivePreview(page, 'dev@payloadcms.com')
+    await expect(page.getByRole('button', { name: 'Edit on page' })).toBeEnabled({ timeout: 15_000 })
+    // A healthy page needs no setup check
+    const diagnostics = page.locator('.pve-diagnostics')
+    await expect(diagnostics).toBeHidden()
+
+    // A route without the SDK: the hello goes unanswered until the retries run out
+    const siteFrame = (await (await page.locator('iframe#live-preview-iframe').elementHandle())!.contentFrame())!
+    await siteFrame.goto(new URL('/client-mode/no-such-page', siteFrame.url()).toString())
+    await expect(diagnostics).toBeVisible({ timeout: 20_000 })
+    await diagnostics.locator('button').click()
+    const panel = page.getByRole('dialog', { name: 'Visual editor setup' })
+    await expect(panel).toContainText('The page did not answer')
+    await expect(panel).toContainText(`serverURL="${new URL(page.url()).origin}"`)
+
+    await page.keyboard.press('Escape')
+    await expect(panel).toBeHidden()
   })
 
   // Row chips, BlocksDrawer add flow, duplicate/remove, drag-reorder + drop

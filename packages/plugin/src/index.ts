@@ -7,6 +7,14 @@ export type { AdminBridgeOptions, AdminMessageHandler } from './utils/adminBridg
 export { blockOpErrorKey, normalizeBlockOps, planBlockOp, resolveRowIndexById } from './utils/blockOps.js'
 export type { BlockOpPlan, FormRowsLike } from './utils/blockOps.js'
 export { rowIds, snapshotRow } from './utils/rowSnapshot.js'
+export { diagnoseSetup, needsAttention, summarizeRegions } from './utils/diagnostics.js'
+export type {
+  DiagnosticCheck,
+  DiagnosticStatus,
+  DiagnoseSetupArgs,
+  Handshake,
+  RegionSummary,
+} from './utils/diagnostics.js'
 export type { RowSnapshot } from './utils/rowSnapshot.js'
 export { resolveDataPath } from './utils/fieldPaths.js'
 export type {

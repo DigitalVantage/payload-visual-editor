@@ -6,6 +6,27 @@ export const pl: typeof en = {
     addBlockAbove: 'Dodaj blok powyżej',
     addBlockBelow: 'Dodaj blok poniżej',
     blockActionFailed: 'Operacja na bloku nie powiodła się: {{reason}}',
+    diagConnectionOk: 'Strona odpowiedziała (SDK {{version}}).',
+    diagConnectionPending: 'Czekam na odpowiedź strony…',
+    diagConnectionTimeout:
+      'Strona nie odpowiedziała. Wyrenderuj <VisualEditing serverURL="{{adminOrigin}}" /> na podglądanej stronie ({{previewOrigin}}). serverURL musi być dokładnie originem tego panelu: SDK bez słowa ignoruje wiadomości z każdego innego originu.',
+    diagDraftOff:
+      'Strona renderuje opublikowaną treść, więc zmiany pojawią się dopiero po publikacji. Włącz draft mode w trasie podglądu i przekaż draft do <VisualEditing />.',
+    diagDraftUnknown:
+      'Strona nie podaje, czy renderuje wersje robocze. Przekaż draft do <VisualEditing />, aby to sprawdzić.',
+    diagnostics: 'Diagnostyka',
+    diagnosticsTitle: 'Konfiguracja edytora wizualnego',
+    diagnosticsTooltip: 'Dlaczego strona może nie być edytowalna',
+    diagProtocolMismatch:
+      'Panel ({{admin}}) i strona ({{page}}) używają różnych wersji protokołu, więc strona zostaje tylko do odczytu. Zainstaluj tę samą wersję wszystkich trzech pakietów.',
+    diagRegionsNone:
+      'Strona nie oznacza żadnych edytowalnych regionów. Oznacz pola przez payloadEditable(path) wewnątrz payloadEditable.scope(…).',
+    diagRegionsOk: 'Edytowalne regiony tego dokumentu na stronie: {{count}}.',
+    diagRegionsOtherDoc:
+      'Strona oznacza regiony ({{count}}), ale żaden nie należy do tego dokumentu. Sprawdź kolekcję, global i id przekazane do payloadEditable.scope(…).',
+    diagRegionsUnknown: 'Włącz edycję na stronie, aby wyszukać edytowalne regiony.',
+    diagVersionMismatch:
+      'Wersje pakietów się różnią: panel {{admin}}, strona {{page}}. Trzymaj wszystkie trzy pakiety na tej samej wersji.',
     dragToReorder: 'Przeciągnij, aby zmienić kolejność',
     duplicateBlock: 'Duplikuj blok',
     editBlock: 'Edytuj blok',

@@ -2,11 +2,12 @@
 
 import type { PveMessagePayloads, PveRegion, PveScopeRef } from '@digitalvantage/payload-visual-editor-core'
 
-import { parseScope } from '@digitalvantage/payload-visual-editor-core'
+import { parseScope, PROTOCOL_VERSION, SDK_VERSION } from '@digitalvantage/payload-visual-editor-core'
 import { formatAdminURL } from 'payload/shared'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import type { BlockOpsOptions } from '../../index.js'
+import type { RegionSummary } from '../../utils/diagnostics.js'
 import type { BlocksMapLike, FieldSchemaLike } from '../../utils/fieldPaths.js'
 
 import { useLatestCallback } from '../../hooks/useLatestCallback.js'
@@ -23,6 +24,7 @@ import {
   useLocale,
 } from '../../internal/payload-internals.js'
 import { normalizeBlockOps } from '../../utils/blockOps.js'
+import { diagnoseSetup, needsAttention, summarizeRegions } from '../../utils/diagnostics.js'
 import { collectRowExpansions, collectRowIsolation, focusFormField, isValidDataPath } from '../../utils/formFocus.js'
 import { buildDocRef, buildPermissionSummary, collectBlockLabels } from '../../utils/helloPayload.js'
 import { buildViewPath } from '../../utils/viewPath.js'
@@ -30,6 +32,7 @@ import { CollectionDocDrawer, GlobalDocDrawer } from '../DocSwitchDrawer/index.j
 import { DraftWarning } from '../DraftWarning/index.js'
 import { FieldPopover } from '../FieldPopover/index.js'
 import { LocaleSwitcher } from '../LocaleSwitcher/index.js'
+import { SetupDiagnostics } from '../SetupDiagnostics/index.js'
 import { usePveDocDrawer, usePveShell } from '../VisualEditorScreen/shellContext.js'
 import { useAdminBridgeSession } from './useAdminBridgeSession.js'
 import { useBlockOpHandler } from './useBlockOpHandler.js'
@@ -75,6 +78,7 @@ export const VisualEditorController = ({ blockOps, debug }: VisualEditorControll
   const [editMode, setEditMode] = useState(Boolean(shell))
   const [outlineAll, setOutlineAll] = useState(false)
   const [docSwitch, setDocSwitch] = useState<null | PveScopeRef>(null)
+  const [regionSummary, setRegionSummary] = useState<null | RegionSummary>(null)
   const regionPathsRef = useRef<Set<string>>(new Set())
   const regionsRef = useRef<Map<string, PveRegion>>(new Map())
   const selectSeqRef = useRef(0)
@@ -198,7 +202,7 @@ export const VisualEditorController = ({ blockOps, debug }: VisualEditorControll
     }
   })
 
-  const { connected, previewIsPublished, send } = useAdminBridgeSession({
+  const { connected, handshake, previewIsPublished, previewOrigin, send } = useAdminBridgeSession({
     buildHello,
     debug,
     enabled: isLivePreviewing && !inDrawer,
@@ -225,6 +229,7 @@ export const VisualEditorController = ({ blockOps, debug }: VisualEditorControll
           regionPathsRef.current = new Set(message.payload.regions.map((region) => region.path))
           regionsRef.current = new Map(message.payload.regions.map((region) => [region.regionId, region]))
           warnAboutRegions(message.payload.regions)
+          setRegionSummary(summarizeRegions(message.payload.regions, { collectionSlug, globalSlug, id }))
           break
         case 'payload-visual-editor:reveal':
           handleReveal(message.payload)
@@ -237,6 +242,7 @@ export const VisualEditorController = ({ blockOps, debug }: VisualEditorControll
     onSessionStart: () => {
       regionPathsRef.current = new Set()
       regionsRef.current = new Map()
+      setRegionSummary(null)
       clearPopover()
     },
   })
@@ -260,6 +266,16 @@ export const VisualEditorController = ({ blockOps, debug }: VisualEditorControll
   })
 
   const clearDocSwitch = useCallback(() => setDocSwitch(null), [])
+
+  const setupChecks = diagnoseSetup({
+    adminOrigin: typeof window === 'undefined' ? '' : window.location.origin,
+    adminProtocolVersion: PROTOCOL_VERSION,
+    adminSdkVersion: SDK_VERSION,
+    handshake,
+    hasDrafts,
+    previewOrigin,
+    regions: regionSummary,
+  })
 
   const runtime = visualEditorRuntime(config.admin)
   const viewHref = useMemo(() => {
@@ -361,6 +377,7 @@ export const VisualEditorController = ({ blockOps, debug }: VisualEditorControll
         </Button>
       ) : null}
       {previewIsPublished && hasDrafts ? <DraftWarning /> : null}
+      {needsAttention(setupChecks) ? <SetupDiagnostics checks={setupChecks} /> : null}
       {shell ? (
         <div className="pve-toolbar-items">
           {shell.toolbar.locale ? <LocaleSwitcher /> : null}

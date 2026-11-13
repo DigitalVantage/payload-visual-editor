@@ -277,6 +277,8 @@ export default buildConfig({
 
 ### Troubleshooting
 
+When something is off, a **Setup check** button appears next to **Edit on page**. Its panel lists what the admin can tell from its side: whether the page answered the handshake (and, if not, the exact `serverURL` the SDK needs), whether the plugin and SDK versions match, whether the preview renders drafts, and whether the page marks any regions of the document being edited (with edit mode on).
+
 Turn on `debug` on both sides (`visualEditor({ debug: true })` and `<VisualEditing debug />`) to log every editor message in the browser console.
 
 | Symptom | Usual cause |

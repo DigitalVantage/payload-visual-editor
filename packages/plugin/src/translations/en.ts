@@ -4,6 +4,27 @@ export const en = {
     addBlockAbove: 'Add block above',
     addBlockBelow: 'Add block below',
     blockActionFailed: 'Block action failed: {{reason}}',
+    diagConnectionOk: 'The page answered (SDK {{version}}).',
+    diagConnectionPending: 'Waiting for the page to answer…',
+    diagConnectionTimeout:
+      'The page did not answer. Render <VisualEditing serverURL="{{adminOrigin}}" /> on the previewed page ({{previewOrigin}}). serverURL must be this admin\'s origin exactly: the SDK ignores messages from any other origin without a word.',
+    diagDraftOff:
+      'The page renders published content, so edits show only after publishing. Enable draft mode in the preview route and pass draft to <VisualEditing />.',
+    diagDraftUnknown:
+      'The page does not say whether it renders drafts. Pass draft to <VisualEditing /> to have it checked.',
+    diagnostics: 'Setup check',
+    diagnosticsTitle: 'Visual editor setup',
+    diagnosticsTooltip: 'Why the page may not be editable',
+    diagProtocolMismatch:
+      'The admin ({{admin}}) and the page ({{page}}) speak different protocol versions, so the page stays read-only. Install the same version of all three packages.',
+    diagRegionsNone:
+      'The page marks no editable regions. Mark fields with payloadEditable(path) inside payloadEditable.scope(…).',
+    diagRegionsOk: '{{count}} editable regions of this document on the page.',
+    diagRegionsOtherDoc:
+      'The page marks {{count}} regions, none of them in this document. Check the collection, global and id passed to payloadEditable.scope(…).',
+    diagRegionsUnknown: 'Turn on Edit on page to look for editable regions.',
+    diagVersionMismatch:
+      'Package versions differ: admin {{admin}}, page {{page}}. Keep all three packages on the same version.',
     dragToReorder: 'Drag to reorder',
     duplicateBlock: 'Duplicate block',
     editBlock: 'Edit block',

@@ -161,3 +161,77 @@
   top: 1rem;
   z-index: 10;
 }
+
+/* Setup check: toolbar button + its panel. Imported by SetupDiagnostics, so
+   it also styles the stock edit view. */
+.pve-diagnostics {
+  position: relative;
+}
+
+.pve-diagnostics__trigger {
+  white-space: nowrap;
+}
+
+.pve-diagnostics__trigger::before {
+  color: var(--theme-warning-500);
+  content: '● ';
+}
+
+.pve-diagnostics__panel {
+  background: var(--theme-elevation-0);
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: 6px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+  font-size: 0.8125rem;
+  max-width: calc(100vw - 2rem);
+  padding: 0.75rem;
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.25rem);
+  width: 24rem;
+  z-index: 40;
+}
+
+.pve-diagnostics__title {
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
+
+.pve-diagnostics__checks {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.pve-diagnostics__check {
+  display: flex;
+  gap: 0.5rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.pve-diagnostics__mark {
+  flex: 0 0 1rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.pve-diagnostics__check--ok .pve-diagnostics__mark {
+  color: var(--theme-success-500);
+}
+
+.pve-diagnostics__check--warn .pve-diagnostics__mark {
+  color: var(--theme-warning-500);
+}
+
+.pve-diagnostics__check--fail .pve-diagnostics__mark {
+  color: var(--theme-error-500);
+}
+
+.pve-diagnostics__check--info .pve-diagnostics__mark,
+.pve-diagnostics__check--pending .pve-diagnostics__mark {
+  color: var(--theme-elevation-500);
+}

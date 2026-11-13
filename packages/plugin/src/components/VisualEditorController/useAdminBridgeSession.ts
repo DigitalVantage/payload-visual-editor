@@ -3,6 +3,8 @@ import type { RefObject } from 'react'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
+import type { Handshake } from '../../utils/diagnostics.js'
+
 import { useLatestCallback } from '../../hooks/useLatestCallback.js'
 import { AdminBridge } from '../../utils/adminBridge.js'
 
@@ -22,8 +24,12 @@ export type AdminBridgeSessionOptions = {
 
 export type AdminBridgeSession = {
   connected: boolean
+  /** What the current session's handshake yielded so far. */
+  handshake: Handshake
   /** The SDK reported `draft: false` in its hello-ack. */
   previewIsPublished: boolean
+  /** Origin of the previewed URL; null until Live Preview resolves one. */
+  previewOrigin: null | string
   /** No-op while there is no session. */
   send: <T extends PveMessageType>(type: T, payload: PveMessagePayloads[T]) => void
 }
@@ -41,8 +47,7 @@ export const useAdminBridgeSession = ({
   onMessage,
   onSessionStart,
 }: AdminBridgeSessionOptions): AdminBridgeSession => {
-  const [connected, setConnected] = useState(false)
-  const [previewIsPublished, setPreviewIsPublished] = useState(false)
+  const [handshake, setHandshake] = useState<Handshake>({ status: 'pending' })
   const bridgeRef = useRef<AdminBridge | null>(null)
   const hello = useLatestCallback(buildHello)
   const handleMessage = useLatestCallback(onMessage)
@@ -66,6 +71,7 @@ export const useAdminBridgeSession = ({
     const iframe = iframeRef.current
     const bridge = new AdminBridge({
       getTargetWindow: () => iframeRef.current?.contentWindow,
+      onHelloTimeout: () => setHandshake({ status: 'timeout' }),
       targetOrigin,
     })
     bridgeRef.current = bridge
@@ -75,16 +81,19 @@ export const useAdminBridgeSession = ({
         console.debug('[@digitalvantage/payload-visual-editor] admin ←', message.type, message.payload)
       }
       if (message.type === 'payload-visual-editor:hello-ack') {
-        setConnected(true)
-        setPreviewIsPublished(message.payload.draft === false)
+        setHandshake({
+          draft: message.payload.draft,
+          protocolVersion: message.version,
+          sdkVersion: message.payload.sdkVersion,
+          status: 'connected',
+        })
         return
       }
       handleMessage(message)
     })
 
     const startSession = (): void => {
-      setConnected(false)
-      setPreviewIsPublished(false)
+      setHandshake({ status: 'pending' })
       sessionStart()
       bridge.startSession(hello())
     }
@@ -96,7 +105,7 @@ export const useAdminBridgeSession = ({
       offMessage()
       bridge.destroy()
       bridgeRef.current = null
-      setConnected(false)
+      setHandshake({ status: 'pending' })
     }
   }, [debug, enabled, handleMessage, hello, iframeRef, loadedURL, sessionStart, targetOrigin])
 
@@ -104,5 +113,11 @@ export const useAdminBridgeSession = ({
     bridgeRef.current?.send(type, payload)
   }, [])
 
-  return { connected, previewIsPublished, send }
+  return {
+    connected: handshake.status === 'connected',
+    handshake,
+    previewIsPublished: handshake.status === 'connected' && handshake.draft === false,
+    previewOrigin: targetOrigin,
+    send,
+  }
 }
