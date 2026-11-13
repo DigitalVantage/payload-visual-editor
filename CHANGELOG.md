@@ -4,17 +4,17 @@ All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). All three packages (`@digitalvantage/payload-visual-editor`, `@digitalvantage/payload-visual-editor-core`, `@digitalvantage/payload-visual-editor-react`) are versioned in lockstep.
 
-## [Unreleased]
+## [1.2.0] — Unreleased (candidate: 1.2.0-rc.0)
 
 ### Added
 
 - The selected region's label is a breadcrumb of its enclosing blocks (`Hero › Card › Title`), so nested blocks are easier to tell apart. Past four levels the outermost give way to `…`. The hover label stays short.
-- The page overlay renders in the browser's top layer (`popover="manual"` on the `[data-pve-overlay]` host), so a site's modal dialog (`showModal()`) or popover no longer covers it, and a `transform` / `filter` on `body` no longer pulls it off the regions it outlines. While a site modal is open the overlay moves into it, so its buttons stay clickable. Browsers without the Popover API (Safari < 17, Firefox < 125) keep the `z-index` fallback.
 - A **Setup check** button next to **Edit on page** appears when the setup needs attention and opens a panel saying why: the page never answered the handshake (with the `serverURL` it needs; a wrong origin and a page without the SDK look the same from the admin, since the SDK ignores other origins by design), plugin and SDK versions or protocols differ, the preview renders published content, or the page marks no regions of the edited document. `AdminBridge` takes an `onHelloTimeout` callback.
 - README recipe for sites without React (plain HTML, Astro, …): the core SDK's `pveAttr` helpers and `initVisualEditing`, with a fetch-and-swap refresh on Live Preview's document events. The playground serves such a page at `/vanilla/[slug]`, covered by e2e.
 
 ### Changed
 
+- The page overlay renders in the browser's top layer (`popover="manual"` on the `[data-pve-overlay]` host), so a site's modal dialog (`showModal()`) or popover no longer covers it, and a `transform` / `filter` on `body` no longer pulls it off the regions it outlines. While a site modal is open the overlay moves into it, so its buttons stay clickable. Browsers without the Popover API (Safari < 17, Firefox < 125) keep the `z-index` fallback.
 - Long pages stay smooth with **Outline all** on: hovering and selecting no longer re-measure every outline, outlines are measured in one pass and only near the viewport, and the page's regions are indexed by element for pointer lookups. On a 300-block page with the CPU slowed 4×, a pointer move went from 10.1 ms to 1.3 ms and a scroll frame from 13.3 ms to 0.9 ms. README → Performance has the numbers.
 
 ## [1.1.0] — 2026-11-02
