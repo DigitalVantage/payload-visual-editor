@@ -4,6 +4,12 @@ All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). All three packages (`@digitalvantage/payload-visual-editor`, `@digitalvantage/payload-visual-editor-core`, `@digitalvantage/payload-visual-editor-react`) are versioned in lockstep.
 
+## [Unreleased]
+
+### Added
+
+- The selected region's label is a breadcrumb of its enclosing blocks (`Hero › Card › Title`), so nested blocks are easier to tell apart. Past four levels the outermost give way to `…`. The hover label stays short.
+
 ## [1.1.0] — 2026-11-02
 
 > Supersedes the `1.0.3-rc.0` candidate: the fixes it carried ship here together with new features, hence the minor version.

@@ -4,7 +4,11 @@ import type { ScannedRegion } from '../scanner.js'
 import { parseScope } from '../attrs.js'
 import { canUpdatePath } from '../permissions.js'
 import { ALL_BLOCK_OPS } from '../protocol.js'
-import { humanizePathTail, scopeMatchesDoc } from './paths.js'
+import { enclosingRowPaths, humanizePathTail, scopeMatchesDoc } from './paths.js'
+
+const CRUMB_SEPARATOR = ' › '
+// The label has a max width; past this many crumbs the outermost give way to `…`
+const MAX_CRUMBS = 4
 
 export type DocAccess = {
   applyHello: (hello: PveMessagePayloads['hello']) => void
@@ -16,6 +20,8 @@ export type DocAccess = {
   /** A foreign-scope region is clickable as a document switch, not editable in place. */
   isSwitchRegion: (region: ScannedRegion) => boolean
   matchesDoc: (scope: string) => boolean
+  /** The region's label prefixed with its enclosing blocks: `Hero › Heading`. */
+  regionBreadcrumb: (region: ScannedRegion) => string
   regionLabel: (region: ScannedRegion) => string
   /** Label for a region of another document: the entity name. */
   scopeLabel: (scope: string) => string
@@ -33,6 +39,13 @@ export const createDocAccess = ({ isReadOnly }: { isReadOnly: () => boolean }): 
   let permissions: null | PvePermissionSummary = null
   let blockOps: PveBlockOps = ALL_BLOCK_OPS
   let rowBlockTypes = new Map<string, string>()
+  // Keyed by scope too: breadcrumbs must not borrow a block from another document
+  let scopedRowBlockTypes = new Map<string, string>()
+
+  const blockLabel = (blockType: string): string => labels[blockType] ?? blockType
+
+  const regionLabel = (region: ScannedRegion): string =>
+    region.kind === 'row' && region.blockType ? blockLabel(region.blockType) : humanizePathTail(region.path)
 
   const getBlockType = (rowPath: string): string | undefined => rowBlockTypes.get(rowPath)
 
@@ -56,9 +69,11 @@ export const createDocAccess = ({ isReadOnly }: { isReadOnly: () => boolean }): 
     canUpdateContainer: canUpdate,
     indexRows: (regions) => {
       rowBlockTypes = new Map()
+      scopedRowBlockTypes = new Map()
       for (const region of regions) {
         if (region.kind === 'row' && region.blockType) {
           rowBlockTypes.set(region.path, region.blockType)
+          scopedRowBlockTypes.set(`${region.scope}|${region.path}`, region.blockType)
         }
       }
     },
@@ -66,12 +81,17 @@ export const createDocAccess = ({ isReadOnly }: { isReadOnly: () => boolean }): 
     isSwitchRegion: (region) =>
       !scopeMatchesDoc(region.scope, docs) && parseScope(region.scope) !== null && !isReadOnly(),
     matchesDoc: (scope) => scopeMatchesDoc(scope, docs),
-    regionLabel: (region) => {
-      if (region.kind === 'row' && region.blockType) {
-        return labels[region.blockType] ?? region.blockType
-      }
-      return humanizePathTail(region.path)
+    regionBreadcrumb: (region) => {
+      const crumbs = enclosingRowPaths(region.path).flatMap((rowPath) => {
+        const blockType = scopedRowBlockTypes.get(`${region.scope}|${rowPath}`)
+        return blockType ? [blockLabel(blockType)] : []
+      })
+      crumbs.push(regionLabel(region))
+      return crumbs.length > MAX_CRUMBS
+        ? ['…', ...crumbs.slice(-MAX_CRUMBS + 1)].join(CRUMB_SEPARATOR)
+        : crumbs.join(CRUMB_SEPARATOR)
     },
+    regionLabel,
     scopeLabel: (scope) => {
       const parsed = parseScope(scope)
       if (!parsed) {

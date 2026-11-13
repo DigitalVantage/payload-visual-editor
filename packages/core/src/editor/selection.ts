@@ -149,7 +149,7 @@ export const createSelection = ({
     const hadLock = locked !== null
     const changedIdentity = locked?.regionId !== region?.regionId
     locked = region
-    overlay.setLocked(region ? { element: region.element, label: access.regionLabel(region) } : null)
+    overlay.setLocked(region ? { element: region.element, label: access.regionBreadcrumb(region) } : null)
     syncChip()
     if (opts.notify && hadLock && changedIdentity) {
       bridge.send('deselect', null)

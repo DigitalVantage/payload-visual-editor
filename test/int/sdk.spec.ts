@@ -462,6 +462,39 @@ describe('initVisualEditing (site SDK end-to-end)', () => {
     expect(selectedPath()).toBe('layout.0')
   })
 
+  it('labels the selection with its enclosing blocks as a breadcrumb', () => {
+    document.querySelector('[data-pve-field="layout.0.heading"]')!.insertAdjacentHTML(
+      'afterend',
+      `<div data-pve-container="layout.0.cards">
+        <article data-pve-field="layout.0.cards.0" data-pve-row="card1" data-pve-block-type="card">
+          <p data-pve-field="layout.0.cards.0.ctaLabel">Go</p>
+        </article>
+      </div>`,
+    )
+    teardown = initVisualEditing({ serverURL: ADMIN_ORIGIN })
+    sendFromAdmin('hello', { ...helloPayload, labels: { card: 'Card', hero: 'Hero section' } })
+    const press = (key: string) =>
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key }))
+    const lockedLabel = overlayRoot().querySelector('[data-pve-locked-label]') as HTMLElement
+    const hoverLabel = overlayRoot().querySelector('[data-pve-hover-label]') as HTMLElement
+
+    press('ArrowDown')
+    expect(lockedLabel.textContent).toBe('Hero section')
+    press('ArrowDown')
+    expect(lockedLabel.textContent).toBe('Hero section › Heading')
+    press('ArrowDown')
+    expect(lockedLabel.textContent).toBe('Hero section › Card')
+    press('ArrowDown')
+    expect(lockedLabel.textContent).toBe('Hero section › Card › Cta Label')
+
+    // Hover stays short: it names what is under the pointer
+    press('Escape')
+    document
+      .querySelector('[data-pve-field="layout.0.cards.0.ctaLabel"]')!
+      .dispatchEvent(new PointerEvent('pointermove', { bubbles: true }))
+    expect(hoverLabel.textContent).toBe('Cta Label')
+  })
+
   it('moves the locked row with Alt+arrows, within its container', () => {
     document
       .querySelector('[data-pve-container="layout"]')!

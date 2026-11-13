@@ -2,7 +2,7 @@ import type { PveDocRef } from '../protocol.js'
 
 import { parseScope } from '../attrs.js'
 
-/** `layout.0.ctaLabel` → `Cta label` — the last non-index segment, spaced and capitalized. */
+/** `layout.0.ctaLabel` → `Cta Label` — the last non-index segment, spaced and capitalized. */
 export const humanizePathTail = (path: string): string => {
   const segments = path.split('.')
   let tail = segments.pop()
@@ -29,6 +29,18 @@ export const scopeMatchesDoc = (scope: string, docs: PveDocRef[]): boolean => {
       doc.collection === parsed.collection && (parsed.id === undefined || doc.id === undefined || doc.id === parsed.id)
     )
   })
+}
+
+/** Row paths strictly enclosing `path`: `layout.0.items.2.title` → `layout.0`, `layout.0.items.2`. */
+export const enclosingRowPaths = (path: string): string[] => {
+  const segments = path.split('.')
+  const rows: string[] = []
+  for (let index = 1; index < segments.length - 1; index += 1) {
+    if (/^\d+$/.test(segments[index]!)) {
+      rows.push(segments.slice(0, index + 1).join('.'))
+    }
+  }
+  return rows
 }
 
 export const isRowPath = (path: string): boolean => /\.\d+$/.test(path)
