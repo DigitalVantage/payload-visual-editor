@@ -1,5 +1,6 @@
 'use client'
 
+import type { PveScopeRef } from '@digitalvantage/payload-visual-editor-core'
 import type { ReactNode } from 'react'
 
 import { useEffect, useId, useRef, useState } from 'react'
@@ -131,3 +132,24 @@ export const GlobalDocDrawer = ({ globalSlug, onClose }: GlobalDocDrawerProps) =
     </DrawerScope>
   )
 }
+
+export type DocSwitchDrawerProps = CloseAware & {
+  /** The document the page asked to switch to. */
+  scope: PveScopeRef
+}
+
+/**
+ * The drawer for a doc-switch request: a global or a collection document,
+ * keyed by the document so a request for another one mounts a fresh drawer.
+ */
+export const DocSwitchDrawer = ({ onClose, scope }: DocSwitchDrawerProps) =>
+  'global' in scope ? (
+    <GlobalDocDrawer globalSlug={scope.global} key={scope.global} onClose={onClose} />
+  ) : (
+    <CollectionDocDrawer
+      collectionSlug={scope.collection}
+      id={String(scope.id)}
+      key={`${scope.collection}-${scope.id}`}
+      onClose={onClose}
+    />
+  )

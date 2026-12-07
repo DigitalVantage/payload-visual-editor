@@ -29,7 +29,7 @@ import { collectRowExpansions, collectRowIsolation, focusFormField, isValidDataP
 import { buildDocRef, buildPermissionSummary, collectBlockLabels } from '../../utils/helloPayload.js'
 import { inlineEditAvailable } from '../../utils/inlineEdit.js'
 import { buildViewPath } from '../../utils/viewPath.js'
-import { CollectionDocDrawer, GlobalDocDrawer } from '../DocSwitchDrawer/index.js'
+import { DocSwitchDrawer } from '../DocSwitchDrawer/index.js'
 import { DraftWarning } from '../DraftWarning/index.js'
 import { FieldPopover } from '../FieldPopover/index.js'
 import { LocaleSwitcher } from '../LocaleSwitcher/index.js'
@@ -457,16 +457,7 @@ export const VisualEditorController = ({ blockOps, debug, inlineEdit = true }: V
           target={popover.target}
         />
       ) : null}
-      {docSwitch && 'global' in docSwitch ? (
-        <GlobalDocDrawer globalSlug={docSwitch.global} key={docSwitch.global} onClose={clearDocSwitch} />
-      ) : docSwitch ? (
-        <CollectionDocDrawer
-          collectionSlug={docSwitch.collection}
-          id={String(docSwitch.id)}
-          key={`${docSwitch.collection}-${docSwitch.id}`}
-          onClose={clearDocSwitch}
-        />
-      ) : null}
+      {docSwitch ? <DocSwitchDrawer onClose={clearDocSwitch} scope={docSwitch} /> : null}
       {dialogs}
     </>
   )

@@ -1,12 +1,17 @@
 // @vitest-environment jsdom
 /**
  * Doc-switch drawers on their close and race paths: closing reports once, a
- * failed load closes, a load that resolves after unmount stays silent.
+ * failed load closes, a load that resolves after unmount stays silent; a
+ * request for another document mounts a fresh drawer.
  */
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { CollectionDocDrawer, GlobalDocDrawer } from '../../../packages/plugin/dist/components/DocSwitchDrawer/index.js'
+import {
+  CollectionDocDrawer,
+  DocSwitchDrawer,
+  GlobalDocDrawer,
+} from '../../../packages/plugin/dist/components/DocSwitchDrawer/index.js'
 import { documentDrawer, modals, serverFunctions } from './payload-internals.mock.js'
 
 vi.mock('../../../packages/plugin/dist/internal/payload-internals.js', () => import('./payload-internals.mock.js'))
@@ -93,5 +98,33 @@ describe('GlobalDocDrawer', () => {
     await screen.findByText('header document')
     act(() => modals.reset())
     expect(onEscape).toHaveBeenCalledOnce()
+  })
+})
+
+describe('DocSwitchDrawer', () => {
+  it('mounts a fresh collection drawer for each document the page asks for', () => {
+    const onClose = vi.fn()
+    const { rerender } = render(<DocSwitchDrawer onClose={onClose} scope={{ collection: 'pages', id: '1' }} />)
+    rerender(<DocSwitchDrawer onClose={onClose} scope={{ collection: 'pages', id: '1' }} />)
+    expect(documentDrawer.openDrawer).toHaveBeenCalledOnce()
+
+    rerender(<DocSwitchDrawer onClose={onClose} scope={{ collection: 'pages', id: '2' }} />)
+    expect(documentDrawer.openDrawer).toHaveBeenCalledTimes(2)
+  })
+
+  it('mounts a fresh global drawer for each global: the previous document does not linger while the next loads', async () => {
+    const footer = deferred<{ Document?: unknown }>()
+    serverFunctions.renderDocument
+      .mockResolvedValueOnce({ Document: <p>header document</p> })
+      .mockReturnValueOnce(footer.promise)
+    const onClose = vi.fn()
+    const { rerender } = render(<DocSwitchDrawer onClose={onClose} scope={{ global: 'header' }} />)
+    expect(await screen.findByText('header document')).toBeTruthy()
+
+    rerender(<DocSwitchDrawer onClose={onClose} scope={{ global: 'footer' }} />)
+    expect(screen.queryByText('header document')).toBeNull()
+
+    await act(async () => footer.resolve({ Document: <p>footer document</p> }))
+    expect(screen.getByText('footer document')).toBeTruthy()
   })
 })
