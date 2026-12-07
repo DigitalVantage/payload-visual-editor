@@ -39,6 +39,7 @@ import { useBlockOpHandler } from './useBlockOpHandler.js'
 import { useBlockOpHistory } from './useBlockOpHistory.js'
 import { useFieldPopover } from './useFieldPopover.js'
 import { useHistoryShortcuts } from './useHistoryShortcuts.js'
+import { useInlineEdit } from './useInlineEdit.js'
 import { useRegionWarnings } from './useRegionWarnings.js'
 import { useReverseFocusSync } from './useReverseFocusSync.js'
 
@@ -67,6 +68,8 @@ const ButtonLabel = ({ children }: { children: string }) => <span style={{ white
 export type VisualEditorControllerProps = {
   blockOps?: BlockOpsOptions | false
   debug?: boolean
+  /** Edit `text` / `textarea` fields in place on the page; default true. */
+  inlineEdit?: boolean
 }
 
 /**
@@ -76,7 +79,7 @@ export type VisualEditorControllerProps = {
  * click-to-edit (`select` → expand/scroll/focus the form field), reverse
  * focus sync, and block ops (`op` → form row operations + `op-ack`).
  */
-export const VisualEditorController = ({ blockOps, debug }: VisualEditorControllerProps) => {
+export const VisualEditorController = ({ blockOps, debug, inlineEdit = true }: VisualEditorControllerProps) => {
   const { breakpoint, iframeRef, isLivePreviewing, loadedURL, setIsLivePreviewing } = useLivePreviewContext()
   const { collectionSlug, docConfig, docPermissions, globalSlug, hasPublishPermission, hasSavePermission, id } =
     useDocumentInfo()
@@ -115,6 +118,13 @@ export const VisualEditorController = ({ blockOps, debug }: VisualEditorControll
 
   const enabledOps = useMemo(() => normalizeBlockOps(blockOps), [blockOps])
 
+  const buildPermissions = () =>
+    buildPermissionSummary({
+      canPublish: Boolean(hasPublishPermission),
+      canSave: Boolean(hasSavePermission),
+      docPermissions,
+    })
+
   const buildHello = (): PveMessagePayloads['hello'] => ({
     blockOps: enabledOps,
     breakpoint,
@@ -123,11 +133,7 @@ export const VisualEditorController = ({ blockOps, debug }: VisualEditorControll
     labels: collectBlockLabels(schemaFields, blocksMap),
     locale: locale?.code,
     outlineAll,
-    permissions: buildPermissionSummary({
-      canPublish: Boolean(hasPublishPermission),
-      canSave: Boolean(hasSavePermission),
-      docPermissions,
-    }),
+    permissions: buildPermissions(),
     strings: {
       addBlock: t('pluginVisualEditor:addBlock'),
       addBlockAbove: t('pluginVisualEditor:addBlockAbove'),
@@ -160,6 +166,15 @@ export const VisualEditorController = ({ blockOps, debug }: VisualEditorControll
     schemaFields,
   })
 
+  const inline = useInlineEdit({
+    blocksMap,
+    getPermissions: buildPermissions,
+    getRegion: (regionId) => regionsRef.current.get(regionId),
+    isEnabled: () => inlineEdit && !inDrawer && handshake.status === 'connected' && handshake.inlineEdit === true,
+    schemaFields,
+    send: (type, payload) => send(type, payload),
+  })
+
   // Scroll/focus a field in the fields panel — opening the shell's panel first
   // if it is hidden, with a beat for React to commit before measuring.
   const focusPanelField = useLatestCallback((path: string): void => {
@@ -176,6 +191,14 @@ export const VisualEditorController = ({ blockOps, debug }: VisualEditorControll
     }
   })
 
+  // The popover in the dedicated view, the fields panel otherwise
+  const openEditor = (payload: PveMessagePayloads['select']): void => {
+    if (shell && !inDrawer && openPopover(payload)) {
+      return
+    }
+    focusPanelField(payload.path)
+  }
+
   const handleSelect = useLatestCallback((payload: PveMessagePayloads['select']): void => {
     const { path } = payload
     if (!isValidDataPath(path)) {
@@ -184,10 +207,11 @@ export const VisualEditorController = ({ blockOps, debug }: VisualEditorControll
     for (const expansion of collectRowExpansions(getFields(), path)) {
       dispatchFields({ path: expansion.path, type: 'SET_ROW_COLLAPSED', updatedRows: expansion.updatedRows })
     }
-    if (shell && !inDrawer && openPopover(payload)) {
+    if (inline.start(payload)) {
+      clearPopover()
       return
     }
-    focusPanelField(path)
+    openEditor(payload)
   })
 
   // Chip "show in layout": open the fields panel scoped to the
@@ -235,6 +259,13 @@ export const VisualEditorController = ({ blockOps, debug }: VisualEditorControll
         case 'payload-visual-editor:doc-switch-request':
           handleDocSwitch(message.payload.scope)
           break
+        case 'payload-visual-editor:inline-edit-end': {
+          const fallback = inline.end(message.payload)
+          if (fallback) {
+            openEditor(fallback)
+          }
+          break
+        }
         case 'payload-visual-editor:history':
           if (editMode && hasSavePermission) {
             runHistoryStep(message.payload.action === 'undo' ? history.undo : history.redo)
@@ -262,6 +293,7 @@ export const VisualEditorController = ({ blockOps, debug }: VisualEditorControll
       regionsRef.current = new Map()
       setRegionSummary(null)
       clearPopover()
+      inline.reset()
     },
   })
 
@@ -326,6 +358,7 @@ export const VisualEditorController = ({ blockOps, debug }: VisualEditorControll
     setEditMode(enabled)
     if (!enabled) {
       clearPopover()
+      inline.reset()
     }
     send('edit-mode', { enabled })
   }

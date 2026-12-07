@@ -237,7 +237,7 @@ test.describe('visual editor', () => {
     await expect(frame.locator('[data-pve-block-type="hero"]')).toHaveCount(2)
   })
 
-  test('double-click-to-edit focuses the admin form field', async ({ page }) => {
+  test('double-click edits a text field in place and the commit lands in the form', async ({ page }) => {
     await login(page, 'dev@payloadcms.com')
     // Throwaway page: the shared home draft accumulates blocks across runs,
     // which shifts layout indices this test depends on
@@ -251,20 +251,83 @@ test.describe('visual editor', () => {
     ])
 
     // A single click only locks the selection on the page
-    await frame.locator('[data-pve-field="layout.0.heading"]').click()
+    const pageHeading = frame.locator('[data-pve-field="layout.0.heading"]')
+    await pageHeading.click()
     await expect(frame.locator('[data-pve-locked-box]')).toBeVisible()
-    const heading = page.locator('#field-layout__0__heading')
-    await expect(heading).not.toBeFocused()
+    await expect(pageHeading).not.toHaveAttribute('contenteditable')
 
-    await frame.locator('[data-pve-field="layout.0.heading"]').dblclick()
-    await expect(heading).toBeFocused()
+    // A double-click turns the heading into a text field; Enter commits into the form
+    await pageHeading.dblclick()
+    await expect(pageHeading).toHaveAttribute('contenteditable', /.+/)
+    await page.keyboard.press('End')
+    await page.keyboard.type(' edited')
+    await page.keyboard.press('Enter')
+    await expect(pageHeading).not.toHaveAttribute('contenteditable')
+    await expect(page.locator('#field-layout__0__heading')).toHaveValue('E2E hero edited')
+    await expect(pageHeading).toHaveText('E2E hero edited')
 
-    // A field nested in blocks-in-arrays-in-blocks resolves too
-    await frame.locator('[data-pve-field="layout.1.columns.0.content.0.label"]').dblclick()
-    await expect(page.locator('#field-layout__1__columns__0__content__0__label')).toBeFocused()
+    // A field nested in blocks-in-arrays-in-blocks resolves too; Escape drops
+    // the typing, and the link it sits in is not followed
+    const label = frame.locator('[data-pve-field="layout.1.columns.0.content.0.label"]')
+    await label.dblclick()
+    await expect(label).toHaveAttribute('contenteditable', /.+/)
+    await label.click()
+    await page.keyboard.type('xyz')
+    await page.keyboard.press('Escape')
+    await expect(label).toHaveText('Nested button')
+    await expect(page.locator('#field-layout__1__columns__0__content__0__label')).toHaveValue('Nested button')
+    await expect(pageHeading).toBeVisible()
   })
 
-  test('double-click-to-edit expands a collapsed block row first', async ({ page }) => {
+  test('double-click on a field that is not plain text focuses it in the fields panel', async ({ page }) => {
+    await login(page, 'dev@payloadcms.com')
+    const { frame } = await openTestPage(page, 'e2e-panel-focus', [
+      { blockType: 'hero', heading: 'E2E hero', subheading: 'Panel focus fixture' },
+      { blockType: 'content', body: richTextValue('Rich text body') },
+    ])
+
+    const body = frame.locator('[data-pve-field="layout.1.body"]')
+    await body.dblclick()
+    await expect(page.locator('.collection-edit__main [data-lexical-editor="true"]')).toBeFocused()
+    await expect(body).not.toHaveAttribute('contenteditable')
+  })
+
+  test('a textarea edits in place across lines, and an untouched blur changes nothing', async ({ page }) => {
+    await login(page, 'dev@payloadcms.com')
+    const slug = `e2e-textarea-${Date.now()}-${Math.floor(Math.random() * 1e6)}`
+    const response = await page.request.post('/api/posts', {
+      data: { excerpt: 'Line one  two', slug, title: 'Textarea fixture' },
+    })
+    expect(response.ok()).toBe(true)
+    const { doc } = (await response.json()) as { doc: { id: number | string } }
+    try {
+      await page.goto(`/admin/collections/posts/${doc.id}`)
+      const frame = await enterLivePreview(page)
+      await enableEditMode(page)
+      const excerpt = frame.locator('[data-pve-field="excerpt"]')
+      const field = page.locator('#field-excerpt')
+
+      // Focus leaving untouched text is a cancel: the double space survives
+      await excerpt.dblclick()
+      await expect(excerpt).toHaveAttribute('contenteditable', /.+/)
+      await frame.locator('h1').click()
+      await expect(excerpt).not.toHaveAttribute('contenteditable')
+      await expect(field).toHaveValue('Line one  two')
+
+      // Enter breaks the line, Ctrl/⌘+Enter commits
+      await excerpt.dblclick()
+      await expect(excerpt).toHaveAttribute('contenteditable', /.+/)
+      await page.keyboard.press('ControlOrMeta+End')
+      await page.keyboard.press('Enter')
+      await page.keyboard.type('Line three')
+      await page.keyboard.press('ControlOrMeta+Enter')
+      await expect(field).toHaveValue('Line one  two\nLine three')
+    } finally {
+      await page.request.delete(`/api/posts/${doc.id}`)
+    }
+  })
+
+  test('double-click-to-edit expands a collapsed block row', async ({ page }) => {
     const frame = await openHomePageInLivePreview(page, 'dev@payloadcms.com')
     await enableEditMode(page)
     await ensureHeroRowExpanded(page)
@@ -274,9 +337,12 @@ test.describe('visual editor', () => {
     await heroToggle.click()
     await expect(heading).toBeHidden()
 
-    await frame.locator('[data-pve-field="layout.0.heading"]').dblclick()
+    const pageHeading = frame.locator('[data-pve-field="layout.0.heading"]')
+    await pageHeading.dblclick()
     await expect(heading).toBeVisible()
-    await expect(heading).toBeFocused()
+    await expect(pageHeading).toHaveAttribute('contenteditable', /.+/)
+    await page.keyboard.press('Escape')
+    await expect(pageHeading).not.toHaveAttribute('contenteditable')
   })
 
   test('focusing an admin field flashes the element on the page', async ({ page }) => {
@@ -315,7 +381,7 @@ test.describe('visual editor', () => {
     await expect(frame.locator('[data-pve-locked-box]')).toBeVisible()
     await page.keyboard.press('ArrowDown')
     await page.keyboard.press('Enter')
-    await expect(page.locator('#field-layout__0__heading')).toBeFocused()
+    await expect(frame.locator('[data-pve-field="layout.0.heading"]')).toHaveAttribute('contenteditable', /.+/)
   })
 
   test('Alt+arrows move the selected row, and the selection follows it', async ({ page }) => {
@@ -418,8 +484,14 @@ test.describe('visual editor', () => {
     await chip.locator('[data-pve-chip-action="duplicate"]').click()
     await expect(frame.locator('[data-pve-block-type="hero"]')).toHaveCount(2)
 
-    await frame.locator('[data-pve-field="layout.0.heading"]').dblclick()
-    await expect(page.locator('#field-layout__0__heading')).toBeFocused()
+    // In-place editing works on server-rendered HTML too
+    const heading = frame.locator('[data-pve-field="layout.0.heading"]')
+    await heading.dblclick()
+    await expect(heading).toHaveAttribute('contenteditable', /.+/)
+    await page.keyboard.press('End')
+    await page.keyboard.type(' plain')
+    await page.keyboard.press('Enter')
+    await expect(page.locator('#field-layout__0__heading')).toHaveValue('E2E hero plain')
   })
 
   test('the setup check explains a page that never answers the handshake', async ({ page }) => {
@@ -691,18 +763,19 @@ test.describe('visual editor', () => {
     await expect(frame.locator('[data-pve-overlay]')).toHaveCount(1, { timeout: 15_000 })
     await expect(page.locator('.doc-header')).toBeHidden()
 
-    // Double-click-to-edit opens the near-cursor popover on the shared form
-    await frame.locator('[data-pve-field="layout.0.heading"]').dblclick()
-    const popover = page.locator('.pve-popover')
-    await expect(popover).toBeVisible()
-    await expect(popover.locator('#field-layout__0__heading')).toBeFocused()
-    await popover.getByRole('button', { name: 'Close' }).click()
-    await expect(popover).toHaveCount(0)
+    // In-place edits go into the same form the hidden layout panel shows
+    const heading = frame.locator('[data-pve-field="layout.0.heading"]')
+    await heading.dblclick()
+    await expect(heading).toHaveAttribute('contenteditable', /.+/)
+    await page.keyboard.press('End')
+    await page.keyboard.type(' in view')
+    await page.keyboard.press('Enter')
 
     // The layout panel starts hidden (popover editing is primary) and toggles
     await expect(page.locator('.collection-edit__main')).toBeHidden()
     await page.getByRole('button', { name: 'Show layout' }).click()
     await expect(page.locator('.collection-edit__main')).toBeVisible()
+    await expect(page.locator('#field-layout__0__heading')).toHaveValue('E2E hero in view')
     await page.getByRole('button', { name: 'Hide layout' }).click()
     await expect(page.locator('.collection-edit__main')).toBeHidden()
 
@@ -783,31 +856,36 @@ test.describe('visual editor', () => {
     const frame = page.frameLocator('iframe#live-preview-iframe')
     await expect(frame.locator('[data-pve-overlay]')).toHaveCount(1, { timeout: 20_000 })
 
-    await frame.locator('[data-pve-field="layout.0.heading"]').dblclick()
     const popover = page.locator('.pve-popover')
-    await expect(popover).toBeVisible()
-    await expect(popover.locator('.pve-popover__title')).toHaveText('Heading')
+    const openHeroPopover = async (): Promise<void> => {
+      const chip = await hoverRowChip(frame, '[data-pve-block-type="hero"]')
+      await chip.locator('[data-pve-chip-action="edit"]').click()
+      await expect(popover).toBeVisible()
+    }
+    await openHeroPopover()
 
     // Same Form context: typing streams straight into the live preview
     const input = popover.locator('#field-layout__0__heading')
-    await expect(input).toBeFocused()
     await input.fill('Popover edited')
     await expect(frame.locator('h1')).toHaveText('Popover edited')
 
-    // Double-clicking another region retargets the popover
-    await frame.locator('[data-pve-field="layout.1.label"]').dblclick()
-    await expect(popover.locator('.pve-popover__title')).toHaveText('Label')
-    await expect(popover.locator('#field-layout__1__label')).toBeVisible()
+    // Double-clicking a text field swaps the popover for in-place editing
+    const label = frame.locator('[data-pve-field="layout.1.label"]')
+    await label.dblclick()
+    await expect(popover).toHaveCount(0)
+    await expect(label).toHaveAttribute('contenteditable', /.+/)
+    await page.keyboard.press('Escape')
+    await expect(label).not.toHaveAttribute('contenteditable')
 
     // Escape closes the popover and releases the page-side selection lock
+    await openHeroPopover()
     await page.keyboard.press('Escape')
     await expect(popover).toHaveCount(0)
     await expect(frame.locator('[data-pve-locked-box]')).toBeHidden()
 
     // Clicking unmarked page space closes it from the iframe side (deselect).
     // The header's padding carries only a scope attribute — no field region.
-    await frame.locator('[data-pve-field="layout.0.heading"]').dblclick()
-    await expect(popover).toBeVisible()
+    await openHeroPopover()
     await frame.locator('header').click({ position: { x: 4, y: 4 } })
     await expect(popover).toHaveCount(0)
   })

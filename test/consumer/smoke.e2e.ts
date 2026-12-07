@@ -38,7 +38,7 @@ const expectPreviewOrigin = async (page: Page): Promise<void> => {
   expect(new URL(src ?? '', page.url()).origin).toBe(expected)
 }
 
-test('the edit view connects to the page and double-click focuses the field', async ({ page }) => {
+test('the edit view connects to the page and double-click edits a text field in place', async ({ page }) => {
   await login(page)
   await page.goto(`/admin/collections/pages/${await homePageId(page)}`)
 
@@ -62,11 +62,17 @@ test('the edit view connects to the page and double-click focuses the field', as
   await frame.locator('[data-pve-field="layout.0"]').hover({ position: { x: 8, y: 8 } })
   await expect(frame.locator('[data-pve-chip]')).toBeVisible()
 
-  await frame.locator('[data-pve-field="layout.0.heading"]').dblclick()
-  await expect(page.locator('#field-layout__0__heading')).toBeFocused()
+  // In-place editing: the commit lands in the admin form
+  const heading = frame.locator('[data-pve-field="layout.0.heading"]')
+  await heading.dblclick()
+  await expect(heading).toHaveAttribute('contenteditable', /.+/)
+  await page.keyboard.press('End')
+  await page.keyboard.type(' edited')
+  await page.keyboard.press('Enter')
+  await expect(page.locator('#field-layout__0__heading')).toHaveValue('Smoke hero edited')
 })
 
-test('the dedicated view opens a popover for a field inside a referenced block', async ({ page }) => {
+test('the dedicated view opens the popover of a referenced block', async ({ page }) => {
   await login(page)
   await page.goto(`/admin/visual-editor/pages/${await homePageId(page)}`)
 
@@ -75,7 +81,8 @@ test('the dedicated view opens a popover for a field inside a referenced block',
   await expectPreviewOrigin(page)
   await expect(frame.locator('[data-pve-overlay]')).toHaveCount(1, { timeout: 20_000 })
 
-  await frame.locator('[data-pve-field="layout.0.heading"]').dblclick()
+  await frame.locator('[data-pve-field="layout.0"]').hover({ position: { x: 8, y: 8 } })
+  await frame.locator('[data-pve-chip-action="edit"]').click()
   const popover = page.locator('.pve-popover')
   await expect(popover).toBeVisible()
   await expect(popover.locator('#field-layout__0__heading')).toHaveValue('Smoke hero')

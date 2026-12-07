@@ -49,7 +49,14 @@ export const RenderPost: React.FC<{ header: HeaderData; post: PostDoc }> = ({ he
             {post.excerpt ? (
               <p
                 {...payloadEditable('excerpt')}
-                style={{ color: theme.muted, fontSize: '1.1875rem', lineHeight: 1.6, marginTop: '1rem' }}
+                style={{
+                  color: theme.muted,
+                  fontSize: '1.1875rem',
+                  lineHeight: 1.6,
+                  marginTop: '1rem',
+                  // A textarea: show the line breaks the editor typed
+                  whiteSpace: 'pre-line',
+                }}
               >
                 {post.excerpt}
               </p>

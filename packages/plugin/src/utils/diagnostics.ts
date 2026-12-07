@@ -8,6 +8,8 @@ export type Handshake =
   | {
       /** `draft` from hello-ack; undefined when the page does not report it. */
       draft?: boolean
+      /** The SDK can edit plain-text fields in place (hello-ack `inlineEdit`). */
+      inlineEdit?: boolean
       /** Protocol version on the hello-ack envelope. */
       protocolVersion: number
       sdkVersion: string

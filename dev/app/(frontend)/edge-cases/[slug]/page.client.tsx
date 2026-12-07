@@ -61,6 +61,10 @@ export const EdgeCaseClient: React.FC<{ initialDoc: EdgeCaseDoc }> = ({ initialD
   return (
     <main {...payloadEditable.scope({ collection: 'edge-cases', id: data.id })} style={{ padding: 24 }}>
       <h1 {...payloadEditable('title')}>{data.title}</h1>
+      {/* Derived text: the field sits inside a longer string, so in-place editing must refuse it */}
+      <p {...payloadEditable('title')} data-testid="derived-title">
+        Edge case: {data.title}
+      </p>
       <div {...payloadEditable.container('layout')} style={{ display: 'grid', gap: 16 }}>
         {data.layout?.map((block, i) =>
           block.blockType === 'feature' ? (

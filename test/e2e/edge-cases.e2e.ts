@@ -65,28 +65,74 @@ const openInView = async (page: Page, id: string) => {
 }
 
 test.describe('edge-case schemas', () => {
-  test('fields inside a referenced block open popovers, wrappers included', async ({ page }) => {
+  test('fields inside a referenced block edit in place, wrappers included', async ({ page }) => {
     await login(page)
-    const frame = await openInView(page, await createEdgeCase(page, { en: 'Edge popovers' }))
+    const id = await createEdgeCase(page, { en: 'Edge in place' })
+    const frame = await openInView(page, id)
 
     // The row label comes from the referenced block's config, not its slug
     await frame.locator('[data-pve-block-type="feature"]').hover({ position: { x: 8, y: 8 } })
     await expect(frame.locator('[data-pve-hover-label]')).toHaveText('Feature')
 
+    // Each commit writes the field at its data path; saving proves where it landed
+    const paths = [
+      'layout.0.cards.0.title',
+      'layout.0.hidden',
+      'layout.0.left',
+      'layout.0.note',
+      'layout.0.style.background',
+    ]
+    for (const path of paths) {
+      const region = frame.locator(`[data-pve-field="${path}"]`)
+      await region.dblclick()
+      await expect(region, path).toHaveAttribute('contenteditable', /.+/)
+      await page.keyboard.press('End')
+      await page.keyboard.type(' ok')
+      await page.keyboard.press('Enter')
+      await expect(region, path).not.toHaveAttribute('contenteditable')
+    }
+    await page.getByRole('button', { name: 'Save' }).click()
+    await expect(page.locator('.payload-toast-container')).toContainText(/updated successfully/i)
+
+    const response = await page.request.get(`/api/edge-cases/${id}?locale=en&depth=0`)
+    const { layout } = (await response.json()) as { layout: Record<string, unknown>[] }
+    expect(layout[0]).toMatchObject({
+      cards: [{ title: 'First card ok' }],
+      hidden: 'Collapsed text ok',
+      left: 'Left text ok',
+      note: 'Note text ok',
+      style: { background: 'Navy ok' },
+    })
+  })
+
+  test('text the page derives from a field falls back to the popover', async ({ page }) => {
+    await login(page)
+    const frame = await openInView(page, await createEdgeCase(page, { en: 'Edge derived' }))
+
+    await frame.getByTestId('derived-title').dblclick()
     const popover = page.locator('.pve-popover')
-    const fields = {
-      'layout.0.cards.0.title': ['#field-layout__0__cards__0__title', 'First card'],
-      'layout.0.hidden': ['#field-layout__0__hidden', 'Collapsed text'],
-      'layout.0.left': ['#field-layout__0__left', 'Left text'],
-      'layout.0.note': ['#field-layout__0__note', 'Note text'],
-      'layout.0.style.background': ['#field-layout__0__style__background', 'Navy'],
+    await expect(popover.locator('#field-title')).toHaveValue('Edge derived')
+    await expect(frame.getByTestId('derived-title')).not.toHaveAttribute('contenteditable')
+  })
+
+  test('outside the dedicated view, derived text falls back to the fields panel', async ({ page }) => {
+    await login(page)
+    const id = await createEdgeCase(page, { en: 'Edge derived' })
+    await page.goto(`/admin/collections/edge-cases/${id}?locale=en`)
+    const toggler = page.locator('#live-preview-toggler')
+    await toggler.waitFor()
+    if (!(await toggler.evaluate((el) => el.classList.contains('live-preview-toggler--active')))) {
+      await toggler.click()
     }
-    for (const [path, [input, value]] of Object.entries(fields)) {
-      await frame.locator(`[data-pve-field="${path}"]`).dblclick()
-      await expect(popover.locator(input!), path).toHaveValue(value!)
-      await popover.getByRole('button', { name: 'Close' }).click()
-      await expect(popover).toHaveCount(0)
-    }
+    const frame = page.frameLocator('iframe#live-preview-iframe')
+    const editToggle = page.getByRole('button', { name: 'Edit on page' })
+    await expect(editToggle).toBeEnabled({ timeout: 15_000 })
+    await editToggle.click()
+    await expect(frame.locator('[data-pve-overlay]')).toHaveCount(1, { timeout: 20_000 })
+
+    await frame.getByTestId('derived-title').dblclick()
+    await expect(page.locator('#field-title')).toBeFocused()
+    await expect(frame.getByTestId('derived-title')).not.toHaveAttribute('contenteditable')
   })
 
   test('adding to a container nested in a referenced block opens the block picker', async ({ page }) => {
@@ -109,10 +155,14 @@ test.describe('edge-case schemas', () => {
     const id = await createEdgeCase(page, { en: 'Edge before' })
     const frame = await openInView(page, id)
 
-    await frame.locator('[data-pve-field="title"]').dblclick()
-    const input = page.locator('.pve-popover #field-title')
-    await input.fill('Edge after')
-    await expect(frame.locator('h1')).toHaveText('Edge after')
+    const title = frame.locator('h1')
+    await title.dblclick()
+    await expect(title).toHaveAttribute('contenteditable', /.+/)
+    await page.keyboard.press('ControlOrMeta+a')
+    await page.keyboard.type('Edge after')
+    await page.keyboard.press('Enter')
+    await expect(title).toHaveText('Edge after')
+    await expect(frame.getByTestId('derived-title')).toHaveText('Edge case: Edge after')
 
     await page.getByRole('button', { name: 'Save' }).click()
     await expect(page.locator('.payload-toast-container')).toContainText(/updated successfully/i)

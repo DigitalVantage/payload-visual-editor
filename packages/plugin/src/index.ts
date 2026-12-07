@@ -78,6 +78,12 @@ export type VisualEditorOptions = {
   collections?: Record<string, true | VisualEditorEntityOptions>
   debug?: boolean
   globals?: Record<string, true | VisualEditorEntityOptions>
+  /**
+   * Double-clicking a `text` / `textarea` field edits its text right on the
+   * page; other field types open the popover. `false` opens the popover for
+   * every field. Default true.
+   */
+  inlineEdit?: boolean
   toolbar?: VisualEditorToolbarOptions
   view?: VisualEditorViewOptions
 }
@@ -85,6 +91,7 @@ export type VisualEditorOptions = {
 export type VisualEditorClientProps = {
   blockOps?: BlockOpsOptions | false
   debug?: boolean
+  inlineEdit?: boolean
 }
 
 /**
@@ -171,6 +178,7 @@ const controllerComponent = (entityOptions: VisualEditorEntityOptions, pluginOpt
   clientProps: {
     blockOps: entityOptions.blockOps,
     debug: pluginOptions.debug,
+    inlineEdit: pluginOptions.inlineEdit,
   } satisfies VisualEditorClientProps,
   path: CONTROLLER_PATH,
 })

@@ -68,6 +68,13 @@ describe('visualEditor config mutation', () => {
     })
   })
 
+  it('passes inlineEdit: false through clientProps', () => {
+    const result = visualEditor({ inlineEdit: false })(baseConfig())
+    const [pages] = result.collections as unknown as AnyEntity[]
+
+    expect(controlsOf(pages, 'edit')?.[0]?.clientProps).toHaveProperty('inlineEdit', false)
+  })
+
   it('throws an actionable error when an enabled entity has no Live Preview URL', () => {
     expect(() => visualEditor({ collections: { posts: true } })(baseConfig())).toThrow(/posts.*Live Preview URL/s)
   })

@@ -60,6 +60,7 @@ export const useModal = () => {
 /** Form API the block-op handler uses; specs replace the spies per test. */
 export const form = {
   addFieldRow: vi.fn(),
+  disabled: false,
   dispatchFields: vi.fn(),
   getFields: vi.fn(() => ({})),
   moveFieldRow: vi.fn(),

@@ -83,6 +83,7 @@ export const useAdminBridgeSession = ({
       if (message.type === 'payload-visual-editor:hello-ack') {
         setHandshake({
           draft: message.payload.draft,
+          inlineEdit: message.payload.inlineEdit,
           protocolVersion: message.version,
           sdkVersion: message.payload.sdkVersion,
           status: 'connected',

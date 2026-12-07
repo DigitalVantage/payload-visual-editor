@@ -3,9 +3,9 @@
 [![npm version](https://img.shields.io/npm/v/@digitalvantage/payload-visual-editor.svg)](https://www.npmjs.com/package/@digitalvantage/payload-visual-editor)
 [![license](https://img.shields.io/npm/l/@digitalvantage/payload-visual-editor.svg)](./LICENSE)
 
-Inline visual editing for [Payload CMS](https://payloadcms.com) 3.x — browse your site in Live Preview, toggle edit mode, hover-highlight editable regions, double-click to edit any field with native Payload field UI, and add / duplicate / remove / reorder blocks directly on the page, with undo, keyboard control and a translated UI. A dedicated full-screen editor view, cross-document editing drawers, and a toolbar with save / publish / locale round it out.
+Inline visual editing for [Payload CMS](https://payloadcms.com) 3.x — browse your site in Live Preview, toggle edit mode, hover-highlight editable regions, double-click to edit text right on the page or any other field with native Payload field UI, and add / duplicate / remove / reorder blocks directly on the page, with undo, keyboard control and a translated UI. A dedicated full-screen editor view, cross-document editing drawers, and a toolbar with save / publish / locale round it out.
 
-![Double-clicking the hero heading opens a popover with the native Payload text field and the page follows every keystroke; then a block is duplicated from its row chip and the change is undone from the toolbar](docs/media/inline-editing.gif)
+![Double-clicking the hero heading makes it editable on the page and the retyped text goes into the document form; then a block is duplicated from its row chip and the change is undone from the toolbar](docs/media/inline-editing.gif)
 
 The editor is layered on top of core Live Preview: the standard save / publish / autosave / versions / locales flow keeps working unchanged, document data flows through the stock Live Preview pipeline, and every field type (Lexical, uploads, relationships, custom plugin fields) gets native editing for free.
 
@@ -16,7 +16,7 @@ The editor is layered on top of core Live Preview: the standard save / publish /
 |  |  |
 |---|---|
 | **Hover to find a block.** Every marked region outlines on hover, labelled with its block name, with row chips for edit · add above / below · duplicate · remove · reorder · show in layout.<br><br>![Hovering a block shows its outline, label and row chips](docs/media/hover-and-chips.png) | **Double-click a block to edit it.** The popover renders the block's own subfields — including uploads and rich text — bound to the same document form the sidebar uses.<br><br>![Double-clicking a hero block opens a popover with its heading, subheading and image fields](docs/media/block-popover.png) |
-| **Or edit a single field.** Double-click any individual marked field to get just that one, anchored next to what you clicked.<br><br>![Double-clicking the hero heading opens a popover with only that field](docs/media/field-popover.png) | **The full form is still there.** Toggle the layout panel for the stock Payload blocks UI beside the page — the two stay in sync, and "show in layout" jumps from a block to its row.<br><br>![The docked layout panel showing the stock Payload blocks field next to the live page, the hero heading field focused](docs/media/layout-panel.png) |
+| **Or edit a single field.** Text and textarea fields edit right on the page; double-click any other marked field (rich text, uploads, relationships…) to get just that one, anchored next to what you clicked.<br><br>![Double-clicking a rich text body opens a popover with only that field](docs/media/field-popover.png) | **The full form is still there.** Toggle the layout panel for the stock Payload blocks UI beside the page — the two stay in sync, and "show in layout" jumps from a block to its row.<br><br>![The docked layout panel showing the stock Payload blocks field next to the live page, the hero heading field focused](docs/media/layout-panel.png) |
 
 ## Packages
 
@@ -100,7 +100,7 @@ import { VisualEditing } from '@digitalvantage/payload-visual-editor-react'
 
 ### 4. Edit
 
-Open a document in the admin panel, enter Live Preview, and click **Edit on page**. Entering edit mode briefly outlines every editable region, and **Outline all** in the toolbar keeps the outlines on. Hover highlights editable regions; a click selects a region (its label shows where it sits, e.g. `Hero › Card › Title`), and a double-click expands, scrolls to, and focuses the corresponding form field in the admin panel. Rows show a chip with edit / add / duplicate / remove / show-in-layout / drag-to-reorder. **Add** opens Payload's own block picker, so a block's `imageURL` shows as its thumbnail there. **Undo** / **Redo** next to the toggle revert block changes made on the page (not edits typed into fields).
+Open a document in the admin panel, enter Live Preview, and click **Edit on page**. Entering edit mode briefly outlines every editable region, and **Outline all** in the toolbar keeps the outlines on. Hover highlights editable regions; a click selects a region (its label shows where it sits, e.g. `Hero › Card › Title`). A double-click on a `text` or `textarea` field edits its text right on the page (see [In-place text editing](#in-place-text-editing)); on any other field it expands, scrolls to, and focuses the corresponding form field in the admin panel (in the [dedicated view](#dedicated-editor-view), it opens a popover next to the cursor). Rows show a chip with edit / add / duplicate / remove / show-in-layout / drag-to-reorder. **Add** opens Payload's own block picker, so a block's `imageURL` shows as its thumbnail there. **Undo** / **Redo** next to the toggle revert block changes made on the page (not edits typed into fields).
 
 Keyboard, while edit mode is on and focus is not in one of the page's own form controls:
 
@@ -108,9 +108,23 @@ Keyboard, while edit mode is on and focus is not in one of the page's own form c
 |---|---|
 | <kbd>↓</kbd> / <kbd>↑</kbd> | Select the next / previous editable region (rows and fields, in page order) |
 | <kbd>Enter</kbd> | Edit the selected region, like a double-click |
+| <kbd>Enter</kbd> / <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>Enter</kbd> | While editing text in place: save it to the form (text / textarea). A plain <kbd>Enter</kbd> in a textarea adds a line break |
 | <kbd>Alt</kbd>+<kbd>↓</kbd> / <kbd>Alt</kbd>+<kbd>↑</kbd> | Move the selected row down / up (keyboard alternative to drag) |
-| <kbd>Esc</kbd> | Clear the selection |
+| <kbd>Esc</kbd> | Clear the selection; while editing text in place, drop the typing |
 | <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>Z</kbd>, <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> or <kbd>Ctrl</kbd>+<kbd>Y</kbd> | Undo / redo block changes — on the page and in the admin (outside text fields) |
+
+### In-place text editing
+
+Double-clicking a `text` or `textarea` field (or pressing <kbd>Enter</kbd> on it) makes the element itself editable. <kbd>Enter</kbd> (<kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>Enter</kbd> in a textarea) or moving focus away (clicking elsewhere on the page or in the admin, switching tabs) puts the text into the document form, exactly as typing into the admin field would. <kbd>Esc</kbd> drops it. Nothing is saved until you save or publish the document.
+
+The page edits in place only when doing so is safe; otherwise the double-click opens the field in the admin as before:
+
+- the marked element holds just the field's text: `<h1 {...payloadEditable('title')}>{title}</h1>` works, `<p {...payloadEditable('title')}>By {title}</p>` or text wrapped in more markup falls back;
+- the field is a plain `text` / `textarea` (no `hasMany`, no custom `Field` component, not read-only or disabled) and the user may update it;
+- the field has text: an empty field has nothing on the page to type into, so it opens in the admin;
+- a textarea's line breaks are kept only where the element displays them (`white-space: pre-line`, `pre-wrap`, …); a multi-line value in an element that collapses them falls back.
+
+`visualEditor({ inlineEdit: false })` turns it off. Pages running an older SDK keep the popover/panel behaviour.
 
 ## Choosing a preview mode
 
@@ -357,6 +371,7 @@ visualEditor({
     breakpoint: true, // stock preview toolbar (breakpoint / size / zoom) above the preview
     exit: true, // "Exit" link back to the standard edit view
   },
+  inlineEdit: true, // false: double-clicking a text field opens the popover / panel instead of editing on the page
   debug: false, // verbose console logging on both sides of the bridge
 })
 ```
@@ -433,7 +448,7 @@ Some CMSs map the page to content by hiding invisible characters inside every st
 ## Security model
 
 - The SDK is inert until a valid `hello` from the configured admin origin; every message is checked against origin, `event.source`, and a per-load session id. No `'*'` postMessage targets.
-- The intent channel carries paths and row ids only — document data flows exclusively through Payload's stock Live Preview pipeline.
+- The intent channel carries paths and row ids. The one value it carries is the text committed by an in-place edit, and the admin accepts it only for the field it asked the page to edit, then applies it through the document form like any other edit. Document data reaches the page exclusively through Payload's stock Live Preview pipeline.
 - Edit mode can only be initiated from an authenticated admin session; all mutations execute in the admin form and pass through Payload's access control on save.
 
 ## Development

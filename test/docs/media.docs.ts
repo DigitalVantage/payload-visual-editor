@@ -99,7 +99,8 @@ test('hover highlight and row chip', async ({ page }) => {
 
 test('field popover', async ({ page }) => {
   const frame = await openEditor(page)
-  await frame.locator('[data-pve-field="layout.0.heading"]').dblclick()
+  // Text fields edit in place; rich text is one of the fields that opens the popover
+  await frame.locator('[data-pve-block-type="content"] [data-pve-field$=".body"]').first().dblclick()
   await expect(page.locator('.pve-popover')).toBeVisible()
   await settle(page)
   await page.screenshot({ path: shot('field-popover.png') })
@@ -137,17 +138,17 @@ test('inline editing recording', async ({ browser }) => {
     const pause = (ms: number) => page.waitForTimeout(ms)
     await pause(600)
 
-    // Text field: double-click the heading, retype it, watch the page follow
-    await frame.locator('[data-pve-field="layout.0.heading"]').dblclick()
-    const input = page.locator('.pve-popover input').first()
-    await expect(input).toBeVisible()
+    // Text field: double-click the heading and retype it right on the page
+    const heading = frame.locator('[data-pve-field="layout.0.heading"]')
+    await heading.dblclick()
+    await expect(heading).toHaveAttribute('contenteditable', /.+/)
     await pause(500)
-    await input.press('ControlOrMeta+a')
-    await input.pressSequentially('Edit the page you see', { delay: 70 })
+    await page.keyboard.press('ControlOrMeta+a')
+    await page.keyboard.type('Edit the page you see', { delay: 70 })
+    await pause(600)
+    await page.keyboard.press('Enter')
     await expect(frame.locator('h1')).toContainText('Edit the page you see')
     await pause(900)
-    await page.keyboard.press('Escape')
-    await pause(400)
 
     // Block op from the chip, then undo it
     const content = frame.locator('[data-pve-block-type="content"]').first()
