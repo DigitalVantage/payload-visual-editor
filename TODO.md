@@ -41,7 +41,7 @@ Release confidence — tests that touch the real thing (real Payload config, rea
 - [x] Version matrix for the smoke test: lowest supported (`payload@3.85` + Next 15) and latest (Payload + Next 16)
 - [x] RELEASING.md: release-candidate flow (`next` dist-tag, dogfood in a real project) + manual checklist (cross-origin, read-only user, locales, SSR mode, browsers)
 
-- [ ] (#14) React component tests for the plugin (Controller, FieldPopover, DocSwitchDrawer, LocaleSwitcher) — cancel/race paths
+- [x] (#14) React component tests for the plugin (the controller's block-op handler, FieldPopover, DocSwitchDrawer, LocaleSwitcher) — cancel/race paths, against the built components with `payload-internals` mocked (`test/int/components/`)
 
 - [x] Plugin peer range `next: ^15.2.9 || ^16.0.0` promises more than Payload supports — now mirrors `payload@3.85`'s range; README notes that newer Payload ranges win
 
@@ -73,7 +73,7 @@ From the 2026-11-01 market research (competing plugins, Payload 4, user demand).
 - [x] Block picker thumbnails from blocks' `imageURL` — works through the native BlocksDrawer; the playground draws SVG sketches, e2e asserts them, README says so
 - [ ] (#9) In-place editing for `text`/`textarea` only (contenteditable, commit on Enter/blur, through form state); popover stays for every other field type
 - [ ] Ask Payload (#13979) for stable extension points for visual editors (document controls, edit-view slots)
-- [ ] Internal quality items above: React component tests
+- [x] Internal quality items above: React component tests, permissions contract test, React Compiler rules, non-React example
 
 ## Roadmap — Later (validate demand first)
 
