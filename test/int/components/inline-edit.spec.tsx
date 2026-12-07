@@ -197,9 +197,11 @@ describe('useInlineEdit', () => {
     const inline = setup()
     inline.start(select('layout.1.heading'))
     form.getFields.mockReturnValue(formState(['b', 'a']))
+    // The clicked point marked the row's old place: the popover must not anchor there
     expect(inline.end({ outcome: 'unsupported', path: 'layout.1.heading', regionId: 'r-layout.1.heading' })).toEqual({
-      ...select('layout.1.heading'),
       path: 'layout.0.heading',
+      regionId: 'r-layout.1.heading',
+      scope: 'collection:pages;id:1',
     })
 
     form.getFields.mockReturnValue(formState())

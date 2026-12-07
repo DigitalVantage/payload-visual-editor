@@ -93,7 +93,7 @@ export const useInlineEdit = ({
   /**
    * Handles `inline-edit-end`. Returns the `select` when the page could not
    * edit the region in place, so the caller opens the popover, with the path
-   * the field has now.
+   * the field has now; without the click point if the row moved since.
    */
   const end = useLatestCallback(
     (message: PveMessagePayloads['inline-edit-end']): null | PveMessagePayloads['select'] => {
@@ -108,7 +108,12 @@ export const useInlineEdit = ({
         return null
       }
       if (message.outcome === 'unsupported') {
-        return edit.select && { ...edit.select, path }
+        if (!edit.select || path === edit.path) {
+          return edit.select
+        }
+        // The row moved: the clicked point no longer marks the field, so the popover takes its default place
+        const { path: _clickedPath, point: _point, rect: _rect, ...moved } = edit.select
+        return { ...moved, path }
       }
       if (message.outcome !== 'commit' || typeof message.value !== 'string' || disabled) {
         return null
