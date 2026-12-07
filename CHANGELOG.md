@@ -17,6 +17,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The page overlay renders in the browser's top layer (`popover="manual"` on the `[data-pve-overlay]` host), so a site's modal dialog (`showModal()`) or popover no longer covers it, and a `transform` / `filter` on `body` no longer pulls it off the regions it outlines. While a site modal is open the overlay moves into it, so its buttons stay clickable. Browsers without the Popover API (Safari < 17, Firefox < 125) keep the `z-index` fallback.
 - Long pages stay smooth with **Outline all** on: hovering and selecting no longer re-measure every outline, outlines are measured in one pass and only near the viewport, and the page's regions are indexed by element for pointer lookups. On a 300-block page with the CPU slowed 4×, a pointer move went from 10.1 ms to 1.3 ms and a scroll frame from 13.3 ms to 0.9 ms. README → Performance has the numbers.
 
+### Fixed
+
+- Dismissing the remove confirmation with Escape now acks the remove as `cancelled`. It used to stay pending on the page until it expired after 60 s, and a second remove arriving while the confirmation was open dropped the first one's ack; it now cancels the first.
+
 ## [1.1.0] — 2026-11-02
 
 > Supersedes the `1.0.3-rc.0` candidate: the fixes it carried ship here together with new features, hence the minor version.

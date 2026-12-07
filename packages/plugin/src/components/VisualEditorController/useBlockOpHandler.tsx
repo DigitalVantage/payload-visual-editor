@@ -144,6 +144,10 @@ export const useBlockOpHandler = ({
       case 'remove': {
         const blockType = fields[op.containerPath]?.rows?.[plan.rowIndex]?.blockType
         const labels = collectBlockLabels(schemaFields, blocksMap)
+        // Like add: a newer remove supersedes one still waiting for confirmation
+        if (pendingRemove) {
+          ack(pendingRemove.opId, false, 'cancelled')
+        }
         setPendingRemove({
           label: (blockType && (labels[blockType] ?? blockType)) || 'block',
           opId: op.opId,
@@ -184,6 +188,23 @@ export const useBlockOpHandler = ({
       openModal(removeConfirmSlug)
     }
   }, [pendingRemove, openModal, removeConfirmSlug])
+
+  // Escape closes the confirmation without calling onCancel — a confirmation
+  // that was open and closed with the remove still pending was dismissed.
+  // Confirm and cancel clear pendingRemove in the same batch as the close.
+  const removeConfirmOpen = isModalOpen(removeConfirmSlug)
+  const removeConfirmWasOpenRef = useRef(false)
+  useEffect(() => {
+    if (removeConfirmOpen) {
+      removeConfirmWasOpenRef.current = true
+      return
+    }
+    if (removeConfirmWasOpenRef.current && pendingRemove) {
+      ack(pendingRemove.opId, false, 'cancelled')
+      setPendingRemove(null)
+    }
+    removeConfirmWasOpenRef.current = false
+  }, [ack, removeConfirmOpen, pendingRemove])
 
   const confirmRemove = (): void => {
     if (!pendingRemove) {

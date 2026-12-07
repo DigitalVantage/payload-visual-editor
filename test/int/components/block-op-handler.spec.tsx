@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 /**
  * The controller's block-op handler on its cancel and race paths: a dismissed
- * picker, a second add while the picker is open, a remove cancelled or
- * confirmed after the rows moved.
+ * picker or remove confirmation, a second add or remove while the first still
+ * waits, a remove cancelled or confirmed after the rows moved.
  */
 import type { PveOp } from '@digitalvantage/payload-visual-editor-core'
 
@@ -69,7 +69,7 @@ describe('useBlockOpHandler', () => {
     send(op({ rowIndex: 1 }))
     expect(screen.getByText('pick hero')).toBeTruthy()
 
-    act(() => modals.reset())
+    act(() => modals.close(modals.openSlugs().at(-1)!))
 
     expect(sendAck).toHaveBeenCalledExactlyOnceWith({ error: 'cancelled', ok: false, opId: 'op-1' })
     expect(form.addFieldRow).not.toHaveBeenCalled()
@@ -98,6 +98,32 @@ describe('useBlockOpHandler', () => {
 
     expect(screen.queryByText('pick hero')).toBeNull()
     expect(sendAck).toHaveBeenCalledExactlyOnceWith({ error: undefined, ok: true, opId: 'op-1' })
+  })
+
+  it('acks a remove confirmation dismissed with Escape as cancelled', () => {
+    render(<Harness />)
+    send(op({ op: 'remove', opId: 'rm', rowId: 'b', rowIndex: 1 }))
+    expect(screen.getByText('confirm')).toBeTruthy()
+
+    // Escape closes the latest modal without calling onCancel
+    act(() => modals.close(modals.openSlugs().at(-1)!))
+
+    expect(form.removeFieldRow).not.toHaveBeenCalled()
+    expect(sendAck).toHaveBeenCalledExactlyOnceWith({ error: 'cancelled', ok: false, opId: 'rm' })
+    expect(toast.error).not.toHaveBeenCalled()
+  })
+
+  it('cancels the waiting remove when a second remove arrives, then confirms the second', () => {
+    render(<Harness />)
+    send(op({ op: 'remove', opId: 'first', rowId: 'a', rowIndex: 0 }))
+    send(op({ op: 'remove', opId: 'second', rowId: 'b', rowIndex: 1 }))
+    expect(sendAck).toHaveBeenCalledExactlyOnceWith({ error: 'cancelled', ok: false, opId: 'first' })
+
+    fireEvent.click(screen.getByText('confirm'))
+
+    expect(form.removeFieldRow).toHaveBeenCalledExactlyOnceWith({ path: 'layout', rowIndex: 1 })
+    expect(sendAck).toHaveBeenLastCalledWith({ error: undefined, ok: true, opId: 'second' })
+    expect(sendAck).toHaveBeenCalledTimes(2)
   })
 
   it('acks a cancelled remove without touching the form', () => {
