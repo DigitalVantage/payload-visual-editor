@@ -270,6 +270,15 @@ test.describe('visual editor', () => {
     await expect(page.locator('#field-layout__0__heading')).toHaveValue('E2E hero edited')
     await expect(pageHeading).toHaveText('E2E hero edited')
 
+    // Spaces typed at the end of a line, which browsers insert as no-break ones, reach the field as plain spaces
+    await pageHeading.dblclick()
+    await expect(pageHeading).toHaveAttribute('contenteditable', /.+/)
+    await page.keyboard.press(caretToEnd)
+    await page.keyboard.type('  twice ')
+    await page.keyboard.press('Enter')
+    await expect(pageHeading).not.toHaveAttribute('contenteditable')
+    await expect(page.locator('#field-layout__0__heading')).toHaveValue('E2E hero edited  twice ')
+
     // A field nested in blocks-in-arrays-in-blocks resolves too; Escape drops
     // the typing, and the link it sits in is not followed
     const label = frame.locator('[data-pve-field="layout.1.columns.0.content.0.label"]')
@@ -281,6 +290,23 @@ test.describe('visual editor', () => {
     await expect(label).toHaveText('Nested button')
     await expect(page.locator('#field-layout__1__columns__0__content__0__label')).toHaveValue('Nested button')
     await expect(pageHeading).toBeVisible()
+  })
+
+  test('typing next to a no-break space of the field keeps it, whatever the browser does to it', async ({ page }) => {
+    await login(page, 'dev@payloadcms.com')
+    const { frame } = await openTestPage(page, 'e2e-inline-nbsp', [
+      { blockType: 'hero', heading: 'E2E hero 10\u00A0km' },
+    ])
+    const heading = frame.locator('[data-pve-field="layout.0.heading"]')
+    await heading.dblclick()
+    await expect(heading).toHaveAttribute('contenteditable', /.+/)
+    await page.keyboard.press(caretToEnd)
+    await page.keyboard.press('ArrowLeft')
+    await page.keyboard.press('ArrowLeft')
+    await page.keyboard.type('x')
+    await page.keyboard.press('Enter')
+    await expect(heading).not.toHaveAttribute('contenteditable')
+    await expect(page.locator('#field-layout__0__heading')).toHaveValue('E2E hero 10\u00A0xkm')
   })
 
   test('turning edit mode off while editing in place keeps the typed text', async ({ page }) => {

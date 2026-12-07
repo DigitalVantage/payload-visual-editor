@@ -124,6 +124,8 @@ The page edits in place only when doing so is safe; otherwise the double-click o
 - the field has text: an empty field has nothing on the page to type into, so it opens in the admin;
 - a textarea's line breaks are kept only where the element displays them (`white-space: pre-line`, `pre-wrap`, …); a multi-line value in an element that collapses them falls back.
 
+Typography the page adds for display stays on the page. Where the page shows a no-break or thin space the field value does not hold (a no-break space after a Polish one-letter word, a thin thousands separator), the field keeps its own character: every character you leave untouched is saved as the field value holds it, wherever in the text you edit (past about a thousand characters inserted and deleted in one edit, say a 500-character passage rewritten, the changed stretch between the untouched start and end counts as typed). What you type is saved as typed, except that a no-break space becomes a plain one (browsers insert one for a space typed at the end of a line). Swapping one kind of space for another on the page changes nothing, since browsers do that by themselves as you type next to a space: change the kind of a space in the admin field. A separator the page inserts where the field has none (`10000` shown as `10 000`) is more than typography, so such a field opens in the admin.
+
 `visualEditor({ inlineEdit: false })` turns it off. Pages running an older SDK keep the popover/panel behaviour.
 
 ## Choosing a preview mode

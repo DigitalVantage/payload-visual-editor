@@ -268,6 +268,244 @@ describe('in-place text editing', () => {
     expect(lastEnd()).toMatchObject({ outcome: 'commit', value: 'Hello there' })
   })
 
+  it('sends plain spaces where the page rendered no-break spaces the field value does not hold', () => {
+    const title = element('title')
+    const textNode = title.firstChild as Text
+    // Typography on the page: a no-break space after a one-letter word
+    textNode.data = 'Witaj w\u00A0domu'
+    startEdit('title', 'Witaj w domu')
+    title.textContent = 'Witaj w\u00A0nowym domu'
+
+    press(title, 'Enter')
+
+    expect(lastEnd()).toMatchObject({ outcome: 'commit', value: 'Witaj w nowym domu' })
+    // The page keeps showing what was typed until Live Preview re-renders it
+    expect(title.textContent).toBe('Witaj w\u00A0nowym domu')
+  })
+
+  it('keeps no-break spaces the field value itself holds', () => {
+    const title = element('title')
+    const textNode = title.firstChild as Text
+    textNode.data = '10\u00A0km'
+    startEdit('title', '10\u00A0km')
+    title.textContent = '12\u00A0km'
+
+    press(title, 'Enter')
+
+    expect(lastEnd()).toMatchObject({ outcome: 'commit', value: '12\u00A0km' })
+  })
+
+  it('keeps the no-break spaces of the field value apart from the ones the page adds', () => {
+    const title = element('title')
+    const textNode = title.firstChild as Text
+    // The page adds one after "w"; the field itself holds the one in "10 km"
+    textNode.data = 'Witaj w\u00A0domu, 10\u00A0km'
+    startEdit('title', 'Witaj w domu, 10\u00A0km')
+    title.textContent = 'Witaj w\u00A0nowym domu, 12\u00A0km'
+
+    press(title, 'Enter')
+
+    expect(lastEnd()).toMatchObject({ outcome: 'commit', value: 'Witaj w nowym domu, 12\u00A0km' })
+  })
+
+  it('keeps the own characters of the field value between two separate edits', () => {
+    const title = element('title')
+    const textNode = title.firstChild as Text
+    textNode.data = 'Cena 10\u00A0000 zł brutto'
+    startEdit('title', 'Cena 10\u00A0000 zł brutto')
+    title.textContent = 'Cena 12\u00A0000 zł netto'
+
+    press(title, 'Enter')
+
+    expect(lastEnd()).toMatchObject({ outcome: 'commit', value: 'Cena 12\u00A0000 zł netto' })
+  })
+
+  it('keeps white space the page collapsed when the text around it is untouched', () => {
+    const title = element('title')
+    const textNode = title.firstChild as Text
+    // The page shows one space for the field's two, and its own no-break space too
+    textNode.data = 'a b\u00A0c'
+    startEdit('title', 'a  b\u00A0c')
+    title.textContent = 'X b\u00A0c'
+
+    press(title, 'Enter')
+
+    expect(lastEnd()).toMatchObject({ outcome: 'commit', value: 'X  b\u00A0c' })
+  })
+
+  it('keeps white space the field value ends in when the end is untouched', () => {
+    const title = element('title')
+    const textNode = title.firstChild as Text
+    textNode.data = 'Hello'
+    startEdit('title', 'Hello ')
+    title.textContent = 'Hi Hello'
+
+    press(title, 'Enter')
+
+    expect(lastEnd()).toMatchObject({ outcome: 'commit', value: 'Hi Hello ' })
+  })
+
+  it('keeps a no-break space of the field value that the browser turned plain while typing next to it', () => {
+    const title = element('title')
+    const textNode = title.firstChild as Text
+    textNode.data = '10\u00A0km'
+    startEdit('title', '10\u00A0km')
+    title.textContent = '10 xkm'
+
+    press(title, 'Enter')
+
+    expect(lastEnd()).toMatchObject({ outcome: 'commit', value: '10\u00A0xkm' })
+  })
+
+  it('keeps the whole run of white space the page collapsed next to an edited word, on either side', () => {
+    const title = element('title')
+    const textNode = title.firstChild as Text
+    textNode.data = 'domu a'
+    startEdit('title', 'domu  a')
+    title.textContent = 'domu b'
+    press(title, 'Enter')
+    expect(lastEnd()).toMatchObject({ outcome: 'commit', value: 'domu  b' })
+
+    textNode.data = 'domu a'
+    startEdit('title', 'domu  a')
+    title.textContent = 'dom a'
+    press(title, 'Enter')
+    expect(lastEnd()).toMatchObject({ outcome: 'commit', value: 'dom  a' })
+  })
+
+  it('pairs the page text with the field by its characters, however the page moves white space around them', () => {
+    const title = element('title')
+    const textNode = title.firstChild as Text
+    for (const [shown, value] of [
+      ['a  b', ' a b'],
+      ['a b  c', 'a  b c'],
+    ]) {
+      textNode.data = shown
+      startEdit('title', value)
+      title.textContent = `${shown}!`
+      press(title, 'Enter')
+      expect(lastEnd()).toMatchObject({ outcome: 'commit', value: `${value}!` })
+    }
+  })
+
+  it('keeps the white space the page collapsed at the end when text is typed after it', () => {
+    const title = element('title')
+    const textNode = title.firstChild as Text
+    textNode.data = 'Hello '
+    startEdit('title', 'Hello  ')
+    title.textContent = 'Hello world'
+
+    press(title, 'Enter')
+
+    expect(lastEnd()).toMatchObject({ outcome: 'commit', value: 'Hello  world' })
+  })
+
+  it('drops white space only the page showed', () => {
+    const title = element('title')
+    const textNode = title.firstChild as Text
+    textNode.data = '\u00A0Hello'
+    startEdit('title', 'Hello')
+    title.textContent = '\u00A0Hello!'
+
+    press(title, 'Enter')
+
+    expect(lastEnd()).toMatchObject({ outcome: 'commit', value: 'Hello!' })
+  })
+
+  it('keeps typed white space other than a no-break space as typed', () => {
+    const title = element('title')
+    const textNode = title.firstChild as Text
+    textNode.data = '東京 大阪'
+    startEdit('title', '東京 大阪')
+    // An ideographic space from an input method
+    title.textContent = '東京 大阪\u3000名古屋'
+
+    press(title, 'Enter')
+
+    expect(lastEnd()).toMatchObject({ outcome: 'commit', value: '東京 大阪\u3000名古屋' })
+  })
+
+  describe('a long text', () => {
+    const words = Array.from({ length: 400 }, (_, index) => `word${index}`).join(' ')
+
+    it('keeps the white space the page collapsed far apart when one end is edited', () => {
+      const summary = element('summary')
+      const value = `Intro  ${words}  end`
+      ;(summary.firstChild as Text).data = value.replace(/ {2}/g, ' ')
+      startEdit('summary', value, true)
+      summary.textContent = `${value.replace(/ {2}/g, ' ')}!`
+
+      press(summary, 'Enter', { ctrlKey: true })
+
+      expect(lastEnd()).toMatchObject({ outcome: 'commit', value: `${value}!` })
+    })
+
+    it('saves a rewrite past the diff reach as typed text between its untouched start and end', () => {
+      const title = element('title')
+      const value = `Start ${'x'.repeat(600)} 10\u00A0km ${'y'.repeat(600)} end`
+      ;(title.firstChild as Text).data = value
+      startEdit('title', value)
+      title.textContent = `Start ${'p'.repeat(600)} 10\u00A0km ${'q'.repeat(600)} end`
+
+      press(title, 'Enter')
+
+      expect(lastEnd()).toMatchObject({
+        outcome: 'commit',
+        value: `Start ${'p'.repeat(600)} 10 km ${'q'.repeat(600)} end`,
+      })
+    })
+
+    it('keeps the field value characters and drops the page typography with two edits far apart', () => {
+      const title = element('title')
+      const value = `Cena 10\u00A0000 zł ${words} brutto`
+      ;(title.firstChild as Text).data = value.replace('\u00A0', '\u2009')
+      startEdit('title', value)
+      title.textContent = `Cena 12\u2009000 zł ${words} netto`
+
+      press(title, 'Enter')
+
+      expect(lastEnd()).toMatchObject({ outcome: 'commit', value: `Cena 12\u00A0000 zł ${words} netto` })
+    })
+  })
+
+  it('takes back any display white space, a thin thousands separator too', () => {
+    const title = element('title')
+    const textNode = title.firstChild as Text
+    textNode.data = '10\u2009000 zł'
+    startEdit('title', '10 000 zł')
+    title.textContent = '12\u2009000 zł'
+
+    press(title, 'Enter')
+
+    expect(lastEnd()).toMatchObject({ outcome: 'commit', value: '12 000 zł' })
+  })
+
+  it('sends plain spaces for no-break ones typed in the edited text', () => {
+    const title = element('title')
+    const textNode = title.firstChild as Text
+    textNode.data = '10\u00A0km'
+    startEdit('title', '10\u00A0km')
+    // Browsers insert a no-break space for a space typed at the end of a line
+    title.textContent = '10\u00A0km\u00A0dalej'
+
+    press(title, 'Enter')
+
+    expect(lastEnd()).toMatchObject({ outcome: 'commit', value: '10\u00A0km dalej' })
+  })
+
+  it('reports a cancel and puts the page text back when only the kind of a space changed', () => {
+    const title = element('title')
+    const textNode = title.firstChild as Text
+    textNode.data = 'Witaj w\u00A0domu'
+    startEdit('title', 'Witaj w domu')
+    title.textContent = 'Witaj w domu'
+
+    press(title, 'Enter')
+
+    expect(lastEnd()).toMatchObject({ outcome: 'cancel' })
+    expect(title.textContent).toBe('Witaj w\u00A0domu')
+  })
+
   it('blocks Shift+Enter in a single-line field without committing', () => {
     const title = element('title')
     startEdit('title', 'Hello world')
