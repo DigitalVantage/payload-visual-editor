@@ -30,29 +30,51 @@ const normalize = (text: string): string => text.replace(/\s+/g, ' ').trim()
 
 const BLOCK_TAGS = new Set(['DIV', 'LI', 'P'])
 
+/** Whether a node shows anything: text, a line break, or an element holding either. */
+const hasContent = (node: Node): boolean =>
+  node instanceof Text
+    ? node.data !== ''
+    : node instanceof HTMLBRElement || [...node.childNodes].some((child) => hasContent(child))
+
 /**
  * The typed text, read from the DOM rather than from the rendering (innerText
  * applies CSS: it collapses spaces and follows `text-transform`). Line breaks
- * the browser inserted as `<br>` or as block elements count as "\n". A `<br>`
- * that ends the element or one of its blocks is the caret placeholder browsers
- * keep in an empty or trailing line (`a<br>`, `a<div><br></div>`): it is the
- * content of its line, not a break of its own.
+ * the browser inserted as "\n", `<br>` or block elements count as "\n", except
+ * the caret placeholder browsers keep in an empty or trailing line: a `<br>`
+ * (`a<br>`, `a<div><br></div>`) or a final "\n" (`a\n\n` in Chromium and
+ * WebKit) with nothing after it before the end of the element or of its block.
+ * The placeholder is the content of its line, not a break of its own; CSS
+ * shows no line for it. An empty block holds no line.
  */
 const typedText = (element: HTMLElement): string => {
-  const isPlaceholder = (br: HTMLBRElement): boolean => {
-    const parent = br.parentElement
-    return br === parent?.lastChild && (parent === element || BLOCK_TAGS.has(parent.tagName))
+  const endsLine = (start: Node): boolean => {
+    let node = start
+    for (;;) {
+      for (let next = node.nextSibling; next; next = next.nextSibling) {
+        if (hasContent(next)) {
+          return false
+        }
+      }
+      const parent = node.parentElement
+      if (!parent) {
+        return false
+      }
+      if (parent === element || BLOCK_TAGS.has(parent.tagName)) {
+        return true
+      }
+      node = parent
+    }
   }
   let text = ''
-  // Whether the current line holds anything yet, and whether a block just closed it
+  // Whether the current line holds anything yet, and whether a block edge ends it
   let lineHasContent = false
-  let blockClosedLine = false
-  const breakLine = (): void => {
-    if (lineHasContent) {
+  let blockEdge = false
+  const startContent = (): void => {
+    if (blockEdge && lineHasContent) {
       text += '\n'
+      lineHasContent = false
     }
-    lineHasContent = false
-    blockClosedLine = false
+    blockEdge = false
   }
   const walk = (node: Node): void => {
     for (const child of node.childNodes) {
@@ -60,30 +82,24 @@ const typedText = (element: HTMLElement): string => {
         if (child.data === '') {
           continue
         }
-        if (blockClosedLine) {
-          breakLine()
-        }
-        text += child.data
-        lineHasContent = !child.data.endsWith('\n')
+        startContent()
+        const placeholder = child.data.endsWith('\n') && endsLine(child)
+        const data = placeholder ? child.data.slice(0, -1) : child.data
+        text += data
+        lineHasContent = placeholder || (data === '' ? lineHasContent : !data.endsWith('\n'))
       } else if (child instanceof HTMLBRElement) {
-        if (isPlaceholder(child)) {
+        startContent()
+        if (endsLine(child)) {
           lineHasContent = true
         } else {
-          if (blockClosedLine) {
-            breakLine()
-          }
           text += '\n'
           lineHasContent = false
         }
       } else if (child instanceof HTMLElement) {
         const block = BLOCK_TAGS.has(child.tagName)
-        if (block) {
-          breakLine()
-        }
+        blockEdge ||= block
         walk(child)
-        if (block) {
-          blockClosedLine = true
-        }
+        blockEdge ||= block
       }
     }
   }
@@ -139,6 +155,8 @@ export const createInlineEdit = ({ onEnd }: InlineEditDeps): InlineEdit => {
     element: HTMLElement
     multiline: boolean
     original: string
+    /** The original text as `readValue` reads it: equal on commit means untouched. */
+    originalRead: string
     path: string
     previousEditable: null | string
     regionId: string
@@ -154,14 +172,16 @@ export const createInlineEdit = ({ onEnd }: InlineEditDeps): InlineEdit => {
     if (!active) {
       return
     }
-    const { element, multiline, original, path, previousEditable, regionId, textNode } = active
+    const { element, multiline, original, originalRead, path, previousEditable, regionId, textNode } = active
     active = null
     element.removeEventListener('keydown', onKeyDown)
     element.removeEventListener('blur', onBlur)
     element.removeEventListener('paste', onPaste)
     element.removeEventListener('click', onClick)
     element.removeEventListener('dblclick', onDblClick)
-    const value = outcome === 'commit' ? readValue(element, multiline) : original
+    const read = outcome === 'commit' ? readValue(element, multiline) : originalRead
+    // Untouched text keeps the field value as it was, placeholder line breaks included
+    const value = read === originalRead ? original : read
     if (previousEditable === null) {
       element.removeAttribute('contenteditable')
     } else {
@@ -251,7 +271,16 @@ export const createInlineEdit = ({ onEnd }: InlineEditDeps): InlineEdit => {
       }
       const previousEditable = element.getAttribute('contenteditable')
       makeEditable(element)
-      active = { element, multiline, original: textNode.data, path, previousEditable, regionId, textNode }
+      active = {
+        element,
+        multiline,
+        original: textNode.data,
+        originalRead: readValue(element, multiline),
+        path,
+        previousEditable,
+        regionId,
+        textNode,
+      }
       element.addEventListener('keydown', onKeyDown)
       element.addEventListener('blur', onBlur)
       element.addEventListener('paste', onPaste)

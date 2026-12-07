@@ -152,7 +152,7 @@ describe('in-place text editing', () => {
     expect(lastEnd()).toMatchObject({ outcome: 'cancel' })
   })
 
-  it('counts line-break elements the browser inserted, but not the final caret placeholder', () => {
+  it('counts line-break elements the browser inserted, and an empty line after a block', () => {
     const summary = element('summary')
     const textNode = summary.firstChild as Text
     startEdit('summary', 'First  line', true)
@@ -163,7 +163,7 @@ describe('in-place text editing', () => {
 
     press(summary, 'Enter', { metaKey: true })
 
-    expect(lastEnd()).toMatchObject({ outcome: 'commit', value: 'First\nline\nSecond' })
+    expect(lastEnd()).toMatchObject({ outcome: 'commit', value: 'First\nline\nSecond\n' })
     expect(summary.childNodes).toHaveLength(1)
     expect(summary.firstChild).toBe(textNode)
   })
@@ -176,6 +176,13 @@ describe('in-place text editing', () => {
     ['every line in a block', '<div>First</div><div><br></div><div>Third</div>', 'First\n\nThird'],
     ['text after a block', '<div>First</div>Second', 'First\nSecond'],
     ['line breaks as <br>', 'First<br><br>Third<br>', 'First\n\nThird'],
+    ['an empty line after a block', '<div>First</div><br>', 'First\n'],
+    ['an empty block', 'First<div></div>', 'First'],
+    ['a placeholder ending inline markup', 'First<span> line<br></span>', 'First line'],
+    ['a final line feed kept for the caret (Chromium, WebKit)', 'First\n\n', 'First\n'],
+    ['a deleted last line', 'First\nSecond\n', 'First\nSecond'],
+    ['a line feed before a <br> placeholder (Firefox)', 'First\n<br>', 'First\n'],
+    ['a <br> followed only by empty markup', 'First<br><span></span><div></div>', 'First'],
   ])('reads %s as typed', (_shape, html, typed) => {
     const summary = element('summary')
     const textNode = summary.firstChild as Text
@@ -186,6 +193,17 @@ describe('in-place text editing', () => {
 
     expect(lastEnd()).toMatchObject({ outcome: 'commit', value: typed })
     expect(summary.firstChild).toBe(textNode)
+  })
+
+  it('keeps a value ending in a line feed the page does not show when the text is untouched', () => {
+    const summary = element('summary')
+    const textNode = summary.firstChild as Text
+    textNode.data = 'First line\n'
+    startEdit('summary', 'First line\n', true)
+    summary.dispatchEvent(new FocusEvent('blur'))
+
+    expect(lastEnd()).toMatchObject({ outcome: 'cancel' })
+    expect(textNode.data).toBe('First line\n')
   })
 
   it('blocks Shift+Enter in a single-line field without committing', () => {

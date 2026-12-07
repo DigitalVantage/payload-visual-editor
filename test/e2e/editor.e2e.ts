@@ -322,6 +322,22 @@ test.describe('visual editor', () => {
       await page.keyboard.type('Line three')
       await page.keyboard.press('ControlOrMeta+Enter')
       await expect(field).toHaveValue('Line one  two\nLine three')
+
+      // A line typed and deleted again leaves nothing behind; an empty last line stays one
+      for (const [keys, expected] of [
+        [['Enter', 'Backspace'], 'Line one  two\nLine three'],
+        [['Enter'], 'Line one  two\nLine three\n'],
+      ] as const) {
+        await excerpt.dblclick()
+        await expect(excerpt).toHaveAttribute('contenteditable', /.+/)
+        await page.keyboard.press('ControlOrMeta+End')
+        for (const key of keys) {
+          await page.keyboard.press(key)
+        }
+        await page.keyboard.press('ControlOrMeta+Enter')
+        await expect(excerpt).not.toHaveAttribute('contenteditable')
+        await expect(field).toHaveValue(expected)
+      }
     } finally {
       await page.request.delete(`/api/posts/${doc.id}`)
     }
