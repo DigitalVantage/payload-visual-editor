@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 /**
  * FieldPopover's close paths: Escape and the close button close it, an Escape
- * that a drawer above it consumes does not, and a server-rendered field that
- * arrives after the popover closed is dropped.
+ * that a drawer above it consumes does not; a server-rendered field is
+ * requested once and replaces the shimmer.
  */
 import type { FieldPopoverProps } from '../../../packages/plugin/dist/components/FieldPopover/index.js'
 
