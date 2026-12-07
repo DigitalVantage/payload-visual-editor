@@ -34,7 +34,7 @@ Release confidence — tests that touch the real thing (real Payload config, rea
 
 - [x] Package lint: `publint` + `@arethetypeswrong/cli` on every package, part of `pnpm check`
 - [x] Contract tests: build a real Payload config (`buildConfig` + `createClientConfig`) and feed it to `resolveDataPath` / `collectBlockLabels` / `resolvePopoverTarget` instead of hand-written schema mocks (`test/int/client-config-contract.spec.ts`)
-- [ ] (#15) Contract test for `buildPermissionSummary` against real `docPermissions` — needs a running Payload instance (`getPayload` + SQLite in memory) to compute them
+- [x] (#15) Contract test for `buildPermissionSummary` against real `docPermissions`: Payload computes them with `docAccessOperation` on in-memory SQLite for a user denied field-level access (`test/int/permissions-contract.spec.ts`)
 - [x] Playground edge cases (outside the frozen `home`/`ssr-home`): `blockReferences`, a self-referencing block, `tabs`/`row`/`collapsible` inside blocks, localized fields, a collection without drafts — each with an e2e scenario
 - [x] Playwright on Firefox and WebKit, not only Chromium
 - [x] Consumer smoke test: a blank Payload app installs the packed tarballs (not workspace links), builds with `next build`, and passes a browser smoke test — `pnpm release:verify`
@@ -73,7 +73,7 @@ From the 2026-11-01 market research (competing plugins, Payload 4, user demand).
 - [x] Block picker thumbnails from blocks' `imageURL` — works through the native BlocksDrawer; the playground draws SVG sketches, e2e asserts them, README says so
 - [ ] (#9) In-place editing for `text`/`textarea` only (contenteditable, commit on Enter/blur, through form state); popover stays for every other field type
 - [ ] Ask Payload (#13979) for stable extension points for visual editors (document controls, edit-view slots)
-- [ ] Internal quality items above: React component tests, permissions contract test
+- [ ] Internal quality items above: React component tests
 
 ## Roadmap — Later (validate demand first)
 
