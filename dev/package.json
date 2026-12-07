@@ -12,25 +12,25 @@
     "payload": "payload"
   },
   "dependencies": {
+    "@digitalvantage/payload-visual-editor": "workspace:*",
     "@digitalvantage/payload-visual-editor-core": "workspace:*",
     "@digitalvantage/payload-visual-editor-react": "workspace:*",
-    "@payloadcms/db-sqlite": "^3.91.0",
-    "@payloadcms/live-preview-react": "^3.91.0",
-    "@payloadcms/next": "^3.91.0",
-    "@payloadcms/richtext-lexical": "^3.91.0",
-    "@payloadcms/ui": "^3.91.0",
-    "graphql": "^16.11.0",
-    "next": "^16.4.2",
-    "payload": "^3.91.0",
-    "@digitalvantage/payload-visual-editor": "workspace:*",
-    "react": "^19.2.0",
-    "react-dom": "^19.2.0",
-    "sharp": "^0.35.3"
+    "@payloadcms/db-sqlite": "^3.94.2",
+    "@payloadcms/live-preview-react": "^3.94.2",
+    "@payloadcms/next": "^3.94.2",
+    "@payloadcms/richtext-lexical": "^3.94.2",
+    "@payloadcms/ui": "^3.94.2",
+    "graphql": "^16.15.0",
+    "next": "^16.5.0",
+    "payload": "^3.94.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "sharp": "^0.35.6"
   },
   "devDependencies": {
-    "@types/node": "^22.15.0",
-    "@types/react": "^19.2.0",
-    "@types/react-dom": "^19.2.0",
+    "@types/node": "^22.20.7",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
     "typescript": "^5.9.3"
   }
 }

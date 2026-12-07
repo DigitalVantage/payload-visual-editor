@@ -43,8 +43,8 @@
     "watch": "swc ./src -d ./dist --config-file .swcrc --strip-leading-paths --watch"
   },
   "devDependencies": {
-    "@swc/cli": "^0.8.1",
-    "@swc/core": "^1.15.43",
+    "@swc/cli": "^0.8.2",
+    "@swc/core": "^1.16.30",
     "typescript": "^5.9.3"
   }
 }

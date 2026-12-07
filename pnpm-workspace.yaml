@@ -10,3 +10,11 @@ onlyBuiltDependencies:
   - libsql
   - sharp
   - unrs-resolver
+
+# Security fixes for transitive dev-only dependencies whose parents pin
+# a vulnerable version. Drop an entry once the parent ships the fix.
+overrides:
+  # monaco-editor (via @payloadcms/ui) pins dompurify 3.2.7
+  dompurify: ^3.5.1
+  # @lexical/headless (via @payloadcms/richtext-lexical) asks for ^20
+  happy-dom: ^21.0.4

@@ -64,15 +64,15 @@
     "react-dom": "^19.0.0"
   },
   "devDependencies": {
-    "@payloadcms/ui": "^3.91.0",
-    "@swc/cli": "^0.8.1",
-    "@swc/core": "^1.15.43",
-    "@types/react": "^19.2.0",
-    "@types/react-dom": "^19.2.0",
-    "next": "^16.4.2",
-    "payload": "^3.91.0",
-    "react": "^19.2.0",
-    "react-dom": "^19.2.0",
+    "@payloadcms/ui": "^3.94.2",
+    "@swc/cli": "^0.8.2",
+    "@swc/core": "^1.16.30",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "next": "^16.5.0",
+    "payload": "^3.94.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "typescript": "^5.9.3"
   }
 }

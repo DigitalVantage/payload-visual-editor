@@ -14,12 +14,13 @@
     "@digitalvantage/payload-visual-editor": "workspace:*",
     "@digitalvantage/payload-visual-editor-core": "workspace:*",
     "@digitalvantage/payload-visual-editor-react": "workspace:*",
-    "@payloadcms/translations": "3.91.0",
-    "@payloadcms/ui": "3.91.0",
-    "@playwright/test": "^1.61.1",
+    "@payloadcms/translations": "3.94.2",
+    "@payloadcms/ui": "3.94.2",
+    "@playwright/test": "^1.65.2",
     "jsdom": "^29.1.1",
-    "payload": "^3.91.0",
+    "payload": "^3.94.2",
     "typescript": "^5.9.3",
-    "vitest": "^4.1.10"
+    "vite": "^8.4.1",
+    "vitest": "^4.1.12"
   }
 }
