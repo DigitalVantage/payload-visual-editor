@@ -1,5 +1,6 @@
 import type { FormState } from 'payload'
 
+import type { Handshake } from './diagnostics.js'
 import type { PopoverTarget } from './popoverTarget.js'
 
 import { resolveRowIndexById, rowBlockType } from './blockOps.js'
@@ -18,6 +19,15 @@ type InlineFieldConfig = {
   hasMany?: boolean
   name?: string
 }
+
+/**
+ * Whether in-place editing is on for this controller: the plugin option
+ * allows it, the form is not a nested drawer (it has no page of its own), and
+ * the page's SDK said in `hello-ack` that it can edit in place. An older SDK
+ * keeps the popover.
+ */
+export const inlineEditAvailable = (args: { handshake: Handshake; inDrawer: boolean; option: boolean }): boolean =>
+  args.option && !args.inDrawer && args.handshake.status === 'connected' && args.handshake.inlineEdit === true
 
 /**
  * Whether a selected field can be edited in place on the page, and how: only

@@ -27,6 +27,7 @@ import { normalizeBlockOps } from '../../utils/blockOps.js'
 import { diagnoseSetup, needsAttention, summarizeRegions } from '../../utils/diagnostics.js'
 import { collectRowExpansions, collectRowIsolation, focusFormField, isValidDataPath } from '../../utils/formFocus.js'
 import { buildDocRef, buildPermissionSummary, collectBlockLabels } from '../../utils/helloPayload.js'
+import { inlineEditAvailable } from '../../utils/inlineEdit.js'
 import { buildViewPath } from '../../utils/viewPath.js'
 import { CollectionDocDrawer, GlobalDocDrawer } from '../DocSwitchDrawer/index.js'
 import { DraftWarning } from '../DraftWarning/index.js'
@@ -118,6 +119,8 @@ export const VisualEditorController = ({ blockOps, debug, inlineEdit = true }: V
 
   const enabledOps = useMemo(() => normalizeBlockOps(blockOps), [blockOps])
 
+  const buildDoc = () => buildDocRef({ collectionSlug, globalSlug, id })
+
   const buildPermissions = () =>
     buildPermissionSummary({
       canPublish: Boolean(hasPublishPermission),
@@ -128,7 +131,7 @@ export const VisualEditorController = ({ blockOps, debug, inlineEdit = true }: V
   const buildHello = (): PveMessagePayloads['hello'] => ({
     blockOps: enabledOps,
     breakpoint,
-    docs: [buildDocRef({ collectionSlug, globalSlug, id })],
+    docs: [buildDoc()],
     editMode,
     labels: collectBlockLabels(schemaFields, blocksMap),
     locale: locale?.code,
@@ -168,10 +171,10 @@ export const VisualEditorController = ({ blockOps, debug, inlineEdit = true }: V
 
   const inline = useInlineEdit({
     blocksMap,
-    getDoc: () => buildDocRef({ collectionSlug, globalSlug, id }),
+    getDoc: buildDoc,
     getPermissions: buildPermissions,
     getRegion: (regionId) => regionsRef.current.get(regionId),
-    isEnabled: () => inlineEdit && !inDrawer && handshake.status === 'connected' && handshake.inlineEdit === true,
+    isEnabled: () => inlineEditAvailable({ handshake, inDrawer, option: inlineEdit }),
     schemaFields,
     send: (type, payload) => send(type, payload),
   })

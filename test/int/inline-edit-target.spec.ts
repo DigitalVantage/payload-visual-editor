@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   blockTypeAt,
+  inlineEditAvailable,
   resolveInlineEdit,
   resolvePathByRowIds,
   rowIdsOnPath,
@@ -89,5 +90,21 @@ describe('row ids along a path', () => {
     expect(resolvePathByRowIds(moved, 'layout.1.items.0.text', ['b', 'x'])).toBe('layout.0.items.1.text')
     expect(resolvePathByRowIds(moved, 'title', [])).toBe('title')
     expect(resolvePathByRowIds(moved, 'layout.1.heading', ['c'])).toBe(null)
+  })
+})
+
+describe('inlineEditAvailable', () => {
+  const connected = { inlineEdit: true, protocolVersion: 1, sdkVersion: '1.2.0', status: 'connected' } as const
+
+  it('is on when the option allows it, outside a drawer, with an SDK that edits in place', () => {
+    expect(inlineEditAvailable({ handshake: connected, inDrawer: false, option: true })).toBe(true)
+  })
+
+  it('is off with the option off, in a drawer, before the handshake, or with an older SDK', () => {
+    expect(inlineEditAvailable({ handshake: connected, inDrawer: false, option: false })).toBe(false)
+    expect(inlineEditAvailable({ handshake: connected, inDrawer: true, option: true })).toBe(false)
+    expect(inlineEditAvailable({ handshake: { status: 'pending' }, inDrawer: false, option: true })).toBe(false)
+    const olderSdk = { protocolVersion: 1, sdkVersion: '1.1.0', status: 'connected' } as const
+    expect(inlineEditAvailable({ handshake: olderSdk, inDrawer: false, option: true })).toBe(false)
   })
 })
