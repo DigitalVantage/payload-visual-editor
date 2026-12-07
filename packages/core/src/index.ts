@@ -9,6 +9,7 @@ export * from './overlay/outlines.js'
 export * from './permissions.js'
 export * from './protocol.js'
 export * from './scanner.js'
+export { scopeMatchesDoc } from './editor/paths.js'
 
 import type { PveMessagePayloads, PveOverlayStrings } from './protocol.js'
 import type { ScannedRegion } from './scanner.js'

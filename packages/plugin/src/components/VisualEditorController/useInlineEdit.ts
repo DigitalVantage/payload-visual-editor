@@ -1,11 +1,12 @@
 import type {
+  PveDocRef,
   PveMessagePayloads,
   PveMessageType,
   PvePermissionSummary,
   PveRegion,
 } from '@digitalvantage/payload-visual-editor-core'
 
-import { canUpdatePath } from '@digitalvantage/payload-visual-editor-core'
+import { canUpdatePath, scopeMatchesDoc } from '@digitalvantage/payload-visual-editor-core'
 import { useCallback, useRef } from 'react'
 
 import type { BlocksMapLike, FieldSchemaLike } from '../../utils/fieldPaths.js'
@@ -18,6 +19,8 @@ import { resolvePopoverTarget } from '../../utils/popoverTarget.js'
 
 export type InlineEditOptions = {
   blocksMap: BlocksMapLike
+  /** The document this form edits: the page may only write into its fields. */
+  getDoc: () => PveDocRef
   /** Plugin option, drawer and SDK capability combined; read when a region is selected. */
   isEnabled: () => boolean
   getRegion: (regionId: string) => PveRegion | undefined
@@ -45,6 +48,7 @@ type PendingEdit = {
  */
 export const useInlineEdit = ({
   blocksMap,
+  getDoc,
   getPermissions,
   getRegion,
   isEnabled,
@@ -62,7 +66,7 @@ export const useInlineEdit = ({
     }
     const { path, regionId } = select
     const region = getRegion(regionId)
-    if (region?.kind !== 'field' || region.path !== path) {
+    if (region?.kind !== 'field' || region.path !== path || !scopeMatchesDoc(region.scope, [getDoc()])) {
       return false
     }
     const fields = getFields()

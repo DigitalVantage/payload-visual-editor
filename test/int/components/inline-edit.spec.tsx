@@ -37,7 +37,8 @@ const formState = (rowIds = ['a', 'b']) => ({
 
 const allowAll: PvePermissionSummary = { canPublish: true, canSave: true, fields: {} }
 
-const region = (path: string): PveRegion => ({ kind: 'field', path, regionId: `r-${path}` }) as PveRegion
+const region = (path: string, scope = 'collection:pages;id:1'): PveRegion =>
+  ({ kind: 'field', path, regionId: `r-${path}`, scope }) as PveRegion
 
 const select = (path: string) => ({
   path,
@@ -48,18 +49,19 @@ const select = (path: string) => ({
 
 const send = vi.fn()
 
+const options = (overrides: Partial<InlineEditOptions> = {}): InlineEditOptions => ({
+  blocksMap: {},
+  getDoc: () => ({ collection: 'pages', id: '1' }),
+  getPermissions: () => allowAll,
+  getRegion: (regionId) => region(regionId.slice(2)),
+  isEnabled: () => true,
+  schemaFields,
+  send,
+  ...overrides,
+})
+
 const setup = (overrides: Partial<InlineEditOptions> = {}) =>
-  renderHook(() =>
-    useInlineEdit({
-      blocksMap: {},
-      getPermissions: () => allowAll,
-      getRegion: (regionId) => region(regionId.slice(2)),
-      isEnabled: () => true,
-      schemaFields,
-      send,
-      ...overrides,
-    }),
-  ).result.current
+  renderHook(() => useInlineEdit(options(overrides))).result.current
 
 beforeEach(() => {
   form.getFields.mockReturnValue(formState())
@@ -112,16 +114,7 @@ describe('useInlineEdit', () => {
     expect(send).not.toHaveBeenCalled()
 
     form.disabled = false
-    const { rerender, result } = renderHook(() =>
-      useInlineEdit({
-        blocksMap: {},
-        getPermissions: () => allowAll,
-        getRegion: (regionId) => region(regionId.slice(2)),
-        isEnabled: () => true,
-        schemaFields,
-        send,
-      }),
-    )
+    const { rerender, result } = renderHook(() => useInlineEdit(options()))
     expect(result.current.start(select('title'))).toBe(true)
     // Another user took the document over while the text was being typed
     form.disabled = true
@@ -130,9 +123,12 @@ describe('useInlineEdit', () => {
     expect(form.dispatchFields).not.toHaveBeenCalled()
   })
 
-  it('refuses a select whose region is not that field', () => {
+  it('refuses a select whose region is not that field of the edited document', () => {
     expect(setup({ getRegion: () => undefined }).start(select('title'))).toBe(false)
     expect(setup({ getRegion: () => region('summary') }).start(select('title'))).toBe(false)
+    // A field of another document (a related doc, a global the page also renders)
+    expect(setup({ getRegion: () => region('title', 'collection:pages;id:2') }).start(select('title'))).toBe(false)
+    expect(setup({ getRegion: () => region('title', 'global:header') }).start(select('title'))).toBe(false)
     expect(send).not.toHaveBeenCalled()
   })
 

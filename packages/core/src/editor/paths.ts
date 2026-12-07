@@ -16,6 +16,7 @@ export const humanizePathTail = (path: string): string => {
   return spaced.charAt(0).toUpperCase() + spaced.slice(1)
 }
 
+/** Whether a region scope (`collection:pages;id:1`) belongs to one of the edited documents. */
 export const scopeMatchesDoc = (scope: string, docs: PveDocRef[]): boolean => {
   const parsed = parseScope(scope)
   if (!parsed) {

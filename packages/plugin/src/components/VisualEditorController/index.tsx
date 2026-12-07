@@ -168,6 +168,7 @@ export const VisualEditorController = ({ blockOps, debug, inlineEdit = true }: V
 
   const inline = useInlineEdit({
     blocksMap,
+    getDoc: () => buildDocRef({ collectionSlug, globalSlug, id }),
     getPermissions: buildPermissions,
     getRegion: (regionId) => regionsRef.current.get(regionId),
     isEnabled: () => inlineEdit && !inDrawer && handshake.status === 'connected' && handshake.inlineEdit === true,
