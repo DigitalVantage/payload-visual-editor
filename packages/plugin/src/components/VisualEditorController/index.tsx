@@ -265,7 +265,8 @@ export const VisualEditorController = ({ blockOps, debug, inlineEdit = true }: V
           break
         case 'payload-visual-editor:inline-edit-end': {
           const fallback = inline.end(message.payload)
-          if (fallback) {
+          // Edit mode may have turned off while the page was answering
+          if (fallback && editMode) {
             openEditor(fallback)
           }
           break
@@ -362,7 +363,11 @@ export const VisualEditorController = ({ blockOps, debug, inlineEdit = true }: V
     setEditMode(enabled)
     if (!enabled) {
       // A waiting in-place edit is kept: leaving the page for this button
-      // commits it, and its text may arrive after this click
+      // blurs the text, which commits it (or cancels it when untouched), and
+      // that answer may arrive after this click. A request the page gets
+      // only after edit mode is off comes back `unsupported` and opens no
+      // editor (see `inline-edit-end`). An edit the page drops without an
+      // answer is replaced by the next one or by a new session.
       clearPopover()
     }
     send('edit-mode', { enabled })

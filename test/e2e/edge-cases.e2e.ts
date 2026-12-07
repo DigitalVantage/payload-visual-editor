@@ -135,6 +135,46 @@ test.describe('edge-case schemas', () => {
     await expect(frame.getByTestId('derived-title')).not.toHaveAttribute('contenteditable')
   })
 
+  test('a page answer that arrives after edit mode turned off opens no editor', async ({ page }) => {
+    await login(page)
+    const id = await createEdgeCase(page, { en: 'Edge late' })
+    await page.goto(`/admin/collections/edge-cases/${id}?locale=en`)
+    const toggler = page.locator('#live-preview-toggler')
+    await toggler.waitFor()
+    if (!(await toggler.evaluate((el) => el.classList.contains('live-preview-toggler--active')))) {
+      await toggler.click()
+    }
+    const frame = page.frameLocator('iframe#live-preview-iframe')
+    const editToggle = page.getByRole('button', { name: 'Edit on page' })
+    await expect(editToggle).toBeEnabled({ timeout: 15_000 })
+    await editToggle.click()
+    await expect(frame.locator('[data-pve-overlay]')).toHaveCount(1, { timeout: 20_000 })
+
+    // Hold the admin's in-place requests on their way into the page
+    await page.evaluate(() => {
+      const target = document.querySelector<HTMLIFrameElement>('iframe#live-preview-iframe')!.contentWindow!
+      const post = target.postMessage.bind(target)
+      const held: (() => void)[] = []
+      Object.assign(window, { held })
+      target.postMessage = ((message: { type?: string }, targetOrigin: string) => {
+        if (message?.type === 'payload-visual-editor:inline-edit') {
+          held.push(() => post(message, targetOrigin))
+        } else {
+          post(message, targetOrigin)
+        }
+      }) as Window['postMessage']
+    })
+    await frame.getByTestId('derived-title').dblclick()
+    await expect.poll(() => page.evaluate(() => (window as unknown as { held: unknown[] }).held.length)).toBe(1)
+
+    // Edit mode goes off, then the page gets the request and cannot edit in place
+    await page.getByRole('button', { name: 'Editing on page' }).click()
+    await expect(editToggle).toBeVisible()
+    await page.evaluate(() => (window as unknown as { held: (() => void)[] }).held.forEach((release) => release()))
+    await page.waitForTimeout(500)
+    await expect(page.locator('#field-title')).not.toBeFocused()
+  })
+
   test('adding to a container nested in a referenced block opens the block picker', async ({ page }) => {
     await login(page)
     const frame = await openInView(page, await createEdgeCase(page, { en: 'Edge add' }))
