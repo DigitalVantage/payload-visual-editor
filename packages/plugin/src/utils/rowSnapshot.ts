@@ -1,5 +1,7 @@
 import type { FormState } from 'payload'
 
+import { rowAt } from './blockOps.js'
+
 /** Everything needed to put a removed row back: its id, block type and field state. */
 export type RowSnapshot = {
   blockType?: string
@@ -17,7 +19,7 @@ export const rowIds = (fields: FormState, containerPath: string): string[] =>
  * immutable, and the row is about to leave it.
  */
 export const snapshotRow = (fields: FormState, containerPath: string, rowIndex: number): null | RowSnapshot => {
-  const row = fields[containerPath]?.rows?.[rowIndex]
+  const row = rowAt(fields, containerPath, rowIndex)
   if (!row) {
     return null
   }

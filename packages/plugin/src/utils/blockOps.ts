@@ -5,7 +5,10 @@ import type { PluginTranslationKey } from '../translations/index.js'
 
 import { isValidDataPath } from './formFocus.js'
 
-export type FormRowsLike = Record<string, undefined | { rows?: { blockType?: string; id: string }[] }>
+/** Form state as far as its blocks / array rows go. */
+type FormRows<Row> = Record<string, undefined | { rows?: Row[] }>
+
+export type FormRowsLike = FormRows<{ blockType?: string; id: string }>
 
 export type BlockOpPlan =
   | { error: string; type: 'error' }
@@ -28,9 +31,13 @@ export const normalizeBlockOps = (options: BlockOpsOptions | false | undefined):
   }
 }
 
+/** The row at `rowIndex` of a blocks or array field, from form state. */
+export const rowAt = <Row>(fields: FormRows<Row>, containerPath: string, rowIndex: number): Row | undefined =>
+  fields[containerPath]?.rows?.[rowIndex]
+
 /** The block slug of a blocks row, from form state. */
 export const rowBlockType = (fields: FormRowsLike, containerPath: string, rowIndex: number): string | undefined =>
-  fields[containerPath]?.rows?.[rowIndex]?.blockType
+  rowAt(fields, containerPath, rowIndex)?.blockType
 
 export const resolveRowIndexById = (fields: FormRowsLike, containerPath: string, rowId: string): null | number => {
   const index = fields[containerPath]?.rows?.findIndex((row) => row.id === rowId) ?? -1

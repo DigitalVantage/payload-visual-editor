@@ -3,7 +3,7 @@ import type { FormState } from 'payload'
 import type { Handshake } from './diagnostics.js'
 import type { PopoverTarget } from './popoverTarget.js'
 
-import { resolveRowIndexById, rowBlockType } from './blockOps.js'
+import { resolveRowIndexById, rowAt, rowBlockType } from './blockOps.js'
 
 /** What the admin knows about a field's form state, as far as in-place editing cares. */
 export type InlineFieldState = {
@@ -70,7 +70,7 @@ export const rowIdsOnPath = (fields: FormState, path: string): null | string[] =
   const segments = path.split('.')
   for (let i = 0; i < segments.length; i++) {
     if (/^\d+$/.test(segments[i]!)) {
-      const id = fields[segments.slice(0, i).join('.')]?.rows?.[Number(segments[i])]?.id
+      const id = rowAt(fields, segments.slice(0, i).join('.'), Number(segments[i]))?.id
       if (!id) {
         return null
       }

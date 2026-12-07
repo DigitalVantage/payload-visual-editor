@@ -11,7 +11,7 @@ import { useCloseSignal } from '../../hooks/useCloseSignal.js'
 import { useLatestCallback } from '../../hooks/useLatestCallback.js'
 import { usePveTranslation } from '../../hooks/usePveTranslation.js'
 import { BlocksDrawer, ConfirmationModal, toast, useForm, useModal } from '../../internal/payload-internals.js'
-import { blockOpErrorKey, planBlockOp, resolveRowIndexById, rowBlockType } from '../../utils/blockOps.js'
+import { blockOpErrorKey, planBlockOp, resolveRowIndexById, rowAt, rowBlockType } from '../../utils/blockOps.js'
 import { resolveDataPath } from '../../utils/fieldPaths.js'
 import { collectBlockLabels } from '../../utils/helloPayload.js'
 import { rowIds, snapshotRow } from '../../utils/rowSnapshot.js'
@@ -131,7 +131,7 @@ export const useBlockOpHandler = ({
         ack(op.opId, false, plan.error)
         return
       case 'move': {
-        const rowId = fields[op.containerPath]?.rows?.[plan.moveFromIndex]?.id
+        const rowId = rowAt(fields, op.containerPath, plan.moveFromIndex)?.id
         moveFieldRow({ moveFromIndex: plan.moveFromIndex, moveToIndex: plan.moveToIndex, path: op.containerPath })
         if (rowId) {
           history.recordMove(op.containerPath, rowId, plan.moveFromIndex)
