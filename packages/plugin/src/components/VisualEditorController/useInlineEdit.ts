@@ -91,8 +91,9 @@ export const useInlineEdit = ({
   })
 
   /**
-   * Handles `inline-edit-end`. Returns the original `select` when the page
-   * could not edit the region in place, so the caller opens the popover.
+   * Handles `inline-edit-end`. Returns the `select` when the page could not
+   * edit the region in place, so the caller opens the popover, with the path
+   * the field has now.
    */
   const end = useLatestCallback(
     (message: PveMessagePayloads['inline-edit-end']): null | PveMessagePayloads['select'] => {
@@ -101,15 +102,15 @@ export const useInlineEdit = ({
         return null
       }
       pending.current = null
-      if (message.outcome === 'unsupported') {
-        return edit.select
-      }
-      if (message.outcome !== 'commit' || typeof message.value !== 'string' || disabled) {
-        return null
-      }
-      // The row may have moved or gone while the text was being typed
+      // The row may have moved or gone while the page answered or the text was typed
       const path = resolvePathByRowIds(getFields(), edit.path, edit.rowIds)
       if (path === null) {
+        return null
+      }
+      if (message.outcome === 'unsupported') {
+        return edit.select && { ...edit.select, path }
+      }
+      if (message.outcome !== 'commit' || typeof message.value !== 'string' || disabled) {
         return null
       }
       // A single-line field never takes line breaks, whatever the page sent

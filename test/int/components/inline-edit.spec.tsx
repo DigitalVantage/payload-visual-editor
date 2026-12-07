@@ -193,6 +193,21 @@ describe('useInlineEdit', () => {
     expect(form.dispatchFields).toHaveBeenCalledExactlyOnceWith({ path: 'title', type: 'UPDATE', value: 'Kept' })
   })
 
+  it('hands back the select with the path the field has after the rows moved, and none once the row is gone', () => {
+    const inline = setup()
+    inline.start(select('layout.1.heading'))
+    form.getFields.mockReturnValue(formState(['b', 'a']))
+    expect(inline.end({ outcome: 'unsupported', path: 'layout.1.heading', regionId: 'r-layout.1.heading' })).toEqual({
+      ...select('layout.1.heading'),
+      path: 'layout.0.heading',
+    })
+
+    form.getFields.mockReturnValue(formState())
+    inline.start(select('layout.1.heading'))
+    form.getFields.mockReturnValue(formState(['a']))
+    expect(inline.end({ outcome: 'unsupported', path: 'layout.1.heading', regionId: 'r-layout.1.heading' })).toBe(null)
+  })
+
   it('forgets the waiting edit on reset', () => {
     const inline = setup()
     inline.start(select('title'))
