@@ -10,6 +10,10 @@ const login = async (page: Page, email: string): Promise<void> => {
   await page.waitForURL('**/admin')
 }
 
+// Caret to the start / end of an editable element: macOS uses ⌘+↑ / ⌘+↓ for what Ctrl+Home / Ctrl+End do elsewhere
+const caretToStart = process.platform === 'darwin' ? 'Meta+ArrowUp' : 'Control+Home'
+const caretToEnd = process.platform === 'darwin' ? 'Meta+ArrowDown' : 'Control+End'
+
 // Enter Live Preview (stock toggler) unless a saved preference already enabled it
 const enterLivePreview = async (page: Page): Promise<FrameLocator> => {
   const toggler = page.locator('#live-preview-toggler')
@@ -308,56 +312,97 @@ test.describe('visual editor', () => {
     await expect(body).not.toHaveAttribute('contenteditable')
   })
 
-  test('a textarea edits in place across lines, and an untouched blur changes nothing', async ({ page }) => {
-    await login(page, 'dev@payloadcms.com')
-    const slug = `e2e-textarea-${Date.now()}-${Math.floor(Math.random() * 1e6)}`
-    const response = await page.request.post('/api/posts', {
-      data: { excerpt: 'Line one  two', slug, title: 'Textarea fixture' },
-    })
-    expect(response.ok()).toBe(true)
-    const { doc } = (await response.json()) as { doc: { id: number | string } }
-    try {
-      await page.goto(`/admin/collections/posts/${doc.id}`)
-      const frame = await enterLivePreview(page)
-      await enableEditMode(page)
-      const excerpt = frame.locator('[data-pve-field="excerpt"]')
-      const field = page.locator('#field-excerpt')
+  for (const mode of ['plaintext-only', 'true'] as const) {
+    const suffix = mode === 'true' ? ' (engine without plaintext-only)' : ''
+    test(`a textarea edits in place across lines, and an untouched blur changes nothing${suffix}`, async ({ page }) => {
+      if (mode === 'true') {
+        // An engine without plaintext-only editing: the SDK falls back to contenteditable="true".
+        // The script runs in every frame, the admin's too; only the plaintext-only value is affected.
+        await page.addInitScript(() => {
+          const native = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'contentEditable')!
+          Object.defineProperty(HTMLElement.prototype, 'contentEditable', {
+            ...native,
+            get(this: HTMLElement) {
+              return this.getAttribute('contenteditable') === 'plaintext-only' ? 'inherit' : native.get!.call(this)
+            },
+          })
+        })
+      }
+      await login(page, 'dev@payloadcms.com')
+      const slug = `e2e-textarea-${Date.now()}-${Math.floor(Math.random() * 1e6)}`
+      const response = await page.request.post('/api/posts', {
+        data: { excerpt: 'Line one  two', slug, title: 'Textarea fixture' },
+      })
+      expect(response.ok()).toBe(true)
+      const { doc } = (await response.json()) as { doc: { id: number | string } }
+      try {
+        await page.goto(`/admin/collections/posts/${doc.id}`)
+        const frame = await enterLivePreview(page)
+        await enableEditMode(page)
+        const excerpt = frame.locator('[data-pve-field="excerpt"]')
+        const field = page.locator('#field-excerpt')
 
-      // Focus leaving untouched text is a cancel: the double space survives
-      await excerpt.dblclick()
-      await expect(excerpt).toHaveAttribute('contenteditable', /.+/)
-      await frame.locator('h1').click()
-      await expect(excerpt).not.toHaveAttribute('contenteditable')
-      await expect(field).toHaveValue('Line one  two')
+        // Focus leaving untouched text is a cancel: the double space survives
+        await excerpt.dblclick()
+        await expect(excerpt).toHaveAttribute('contenteditable', mode)
+        await frame.locator('h1').click()
+        await expect(excerpt).not.toHaveAttribute('contenteditable')
+        await expect(field).toHaveValue('Line one  two')
 
-      // Enter breaks the line, Ctrl/⌘+Enter commits
-      await excerpt.dblclick()
-      await expect(excerpt).toHaveAttribute('contenteditable', /.+/)
-      await page.keyboard.press('ControlOrMeta+End')
-      await page.keyboard.press('Enter')
-      await page.keyboard.type('Line three')
-      await page.keyboard.press('ControlOrMeta+Enter')
-      await expect(field).toHaveValue('Line one  two\nLine three')
-
-      // A line typed and deleted again leaves nothing behind; an empty last line stays one
-      for (const [keys, expected] of [
-        [['Enter', 'Backspace'], 'Line one  two\nLine three'],
-        [['Enter'], 'Line one  two\nLine three\n'],
-      ] as const) {
+        // Enter breaks the line, Ctrl/⌘+Enter commits
         await excerpt.dblclick()
         await expect(excerpt).toHaveAttribute('contenteditable', /.+/)
-        await page.keyboard.press('ControlOrMeta+End')
-        for (const key of keys) {
-          await page.keyboard.press(key)
-        }
+        await page.keyboard.press(caretToEnd)
+        await page.keyboard.press('Enter')
+        await page.keyboard.type('Line three')
         await page.keyboard.press('ControlOrMeta+Enter')
-        await expect(excerpt).not.toHaveAttribute('contenteditable')
-        await expect(field).toHaveValue(expected)
+        await expect(field).toHaveValue('Line one  two\nLine three')
+
+        // A line typed and deleted again leaves nothing behind; an empty last line stays one
+        for (const [keys, expected] of [
+          [['Enter', 'Backspace'], 'Line one  two\nLine three'],
+          [['Enter'], 'Line one  two\nLine three\n'],
+        ] as const) {
+          await excerpt.dblclick()
+          await expect(excerpt).toHaveAttribute('contenteditable', /.+/)
+          await page.keyboard.press(caretToEnd)
+          for (const key of keys) {
+            await page.keyboard.press(key)
+          }
+          await page.keyboard.press('ControlOrMeta+Enter')
+          await expect(excerpt).not.toHaveAttribute('contenteditable')
+          await expect(field).toHaveValue(expected)
+        }
+
+        // Paste takes plain text only. With plaintext-only the browser sees to it, with
+        // contenteditable="true" the SDK does. Real copy and paste keys, from rich text on
+        // the page, so the clipboard holds HTML too
+        await frame.locator('body').evaluate((body) => {
+          const source = document.createElement('div')
+          source.id = 'e2e-paste-source'
+          source.innerHTML = '<b>Bold</b> text'
+          body.append(source)
+          const range = document.createRange()
+          range.selectNodeContents(source)
+          window.getSelection()!.removeAllRanges()
+          window.getSelection()!.addRange(range)
+        })
+        await page.keyboard.press('ControlOrMeta+C')
+        await frame.locator('#e2e-paste-source').evaluate((source) => source.remove())
+        await excerpt.dblclick()
+        await expect(excerpt).toHaveAttribute('contenteditable', mode)
+        // At the start: where the caret goes past a hidden final line feed differs between engines
+        await page.keyboard.press(caretToStart)
+        await page.keyboard.press('ControlOrMeta+V')
+        await expect(excerpt).toContainText('Bold text')
+        await expect(excerpt.locator('b')).toHaveCount(0)
+        await page.keyboard.press('ControlOrMeta+Enter')
+        await expect(field).toHaveValue('Bold textLine one  two\nLine three\n')
+      } finally {
+        await page.request.delete(`/api/posts/${doc.id}`)
       }
-    } finally {
-      await page.request.delete(`/api/posts/${doc.id}`)
-    }
-  })
+    })
+  }
 
   test('double-click-to-edit expands a collapsed block row for the panel, not for in-place text', async ({ page }) => {
     await login(page, 'dev@payloadcms.com')
