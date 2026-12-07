@@ -4,7 +4,8 @@ Single source of truth for project tasks. Context for each item: the project ana
 
 ## Tooling
 
-- [ ] Update dev dependencies flagged by Dependabot (67 alerts on 2026-11-01: undici, dompurify, vite/vitest, brace-expansion, sharp, happy-dom, …). All are in the dev lockfile (playground, tests); the published packages have no third-party runtime deps
+- [x] Update dev dependencies flagged by Dependabot (67 alerts on 2026-11-01: undici, dompurify, vite/vitest, brace-expansion, sharp, happy-dom, …). All are in the dev lockfile (playground, tests); the published packages have no third-party runtime deps
+  - 3 moderate alerts remain on 2026-12-07, both only in dev tooling with no fixed version the parent accepts: `esbuild` via `drizzle-kit` (`@payloadcms/db-sqlite`) and `minimatch` via `@swc/cli`. Recheck on the next dependency pass
 - [x] ESLint + Prettier + `pnpm check` (lint + format + types + tests) — replaces CI locally
 - [x] Pre-push hook running `pnpm check`
 
