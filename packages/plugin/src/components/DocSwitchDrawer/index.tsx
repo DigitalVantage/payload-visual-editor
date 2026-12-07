@@ -3,8 +3,9 @@
 import type { PveScopeRef } from '@digitalvantage/payload-visual-editor-core'
 import type { ReactNode } from 'react'
 
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 
+import { useCloseSignal } from '../../hooks/useCloseSignal.js'
 import { useLatestCallback } from '../../hooks/useLatestCallback.js'
 import { usePveTranslation } from '../../hooks/usePveTranslation.js'
 import {
@@ -26,18 +27,6 @@ const DrawerScope = ({ children }: { children: ReactNode }) => (
 
 type CloseAware = {
   onClose: () => void
-}
-
-/** Calls onClose once the drawer transitions open → closed (any close path). */
-const useCloseSignal = (isOpen: boolean, onClose: () => void): void => {
-  const wasOpen = useRef(false)
-  useEffect(() => {
-    if (isOpen) {
-      wasOpen.current = true
-    } else if (wasOpen.current) {
-      onClose()
-    }
-  }, [isOpen, onClose])
 }
 
 export type CollectionDocDrawerProps = CloseAware & {

@@ -2,11 +2,12 @@ import type { PveBlockOps, PveMessagePayloads, PveOp } from '@digitalvantage/pay
 import type { ClientBlock, Labels } from 'payload'
 import type { ReactNode } from 'react'
 
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 
 import type { BlocksMapLike, FieldSchemaLike } from '../../utils/fieldPaths.js'
 import type { BlockOpHistory } from './useBlockOpHistory.js'
 
+import { useCloseSignal } from '../../hooks/useCloseSignal.js'
 import { useLatestCallback } from '../../hooks/useLatestCallback.js'
 import { usePveTranslation } from '../../hooks/usePveTranslation.js'
 import { BlocksDrawer, ConfirmationModal, toast, useForm, useModal } from '../../internal/payload-internals.js'
@@ -166,22 +167,15 @@ export const useBlockOpHandler = ({
     }
   }, [pendingAdd, openModal, blocksDrawerSlug])
 
-  // BlocksDrawer has no cancel callback — a drawer that was open and closed
-  // with the add still pending was dismissed. Picking a block clears
-  // pendingAdd in the same batch as the close, so it never lands here.
-  const blocksDrawerOpen = isModalOpen(blocksDrawerSlug)
-  const blocksDrawerWasOpenRef = useRef(false)
-  useEffect(() => {
-    if (blocksDrawerOpen) {
-      blocksDrawerWasOpenRef.current = true
-      return
-    }
-    if (blocksDrawerWasOpenRef.current && pendingAdd) {
+  // BlocksDrawer has no cancel callback: a drawer closed with the add still
+  // pending was dismissed. Picking a block clears pendingAdd in the same
+  // batch as the close, so it never lands here.
+  useCloseSignal(isModalOpen(blocksDrawerSlug), () => {
+    if (pendingAdd) {
       ack(pendingAdd.opId, false, 'cancelled')
       setPendingAdd(null)
     }
-    blocksDrawerWasOpenRef.current = false
-  }, [ack, blocksDrawerOpen, pendingAdd])
+  })
 
   useEffect(() => {
     if (pendingRemove) {
@@ -189,22 +183,15 @@ export const useBlockOpHandler = ({
     }
   }, [pendingRemove, openModal, removeConfirmSlug])
 
-  // Escape closes the confirmation without calling onCancel — a confirmation
-  // that was open and closed with the remove still pending was dismissed.
-  // Confirm and cancel clear pendingRemove in the same batch as the close.
-  const removeConfirmOpen = isModalOpen(removeConfirmSlug)
-  const removeConfirmWasOpenRef = useRef(false)
-  useEffect(() => {
-    if (removeConfirmOpen) {
-      removeConfirmWasOpenRef.current = true
-      return
-    }
-    if (removeConfirmWasOpenRef.current && pendingRemove) {
+  // Escape closes the confirmation without calling onCancel: a confirmation
+  // closed with the remove still pending was dismissed. Confirm and cancel
+  // clear pendingRemove in the same batch as the close.
+  useCloseSignal(isModalOpen(removeConfirmSlug), () => {
+    if (pendingRemove) {
       ack(pendingRemove.opId, false, 'cancelled')
       setPendingRemove(null)
     }
-    removeConfirmWasOpenRef.current = false
-  }, [ack, removeConfirmOpen, pendingRemove])
+  })
 
   const confirmRemove = (): void => {
     if (!pendingRemove) {
