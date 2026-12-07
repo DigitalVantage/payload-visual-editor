@@ -36,7 +36,8 @@ type PendingEdit = {
   regionId: string
   /** Ids of the rows on `path`, so a commit lands on the same field if rows moved meanwhile. */
   rowIds: string[]
-  select: PveMessagePayloads['select']
+  /** Opened in the popover or panel if the page cannot edit in place; null once that no longer fits. */
+  select: null | PveMessagePayloads['select']
 }
 
 /**
@@ -123,5 +124,12 @@ export const useInlineEdit = ({
     pending.current = null
   }, [])
 
-  return { end, reset, start }
+  /** Keeps the waiting edit's text but opens no editor if the page refuses it (edit mode turned off). */
+  const dropFallback = useCallback(() => {
+    if (pending.current) {
+      pending.current = { ...pending.current, select: null }
+    }
+  }, [])
+
+  return { dropFallback, end, reset, start }
 }

@@ -135,7 +135,7 @@ test.describe('edge-case schemas', () => {
     await expect(frame.getByTestId('derived-title')).not.toHaveAttribute('contenteditable')
   })
 
-  test('a page answer that arrives after edit mode turned off opens no editor', async ({ page }) => {
+  test('a page answer that arrives after edit mode went off and on again opens no editor', async ({ page }) => {
     await login(page)
     const id = await createEdgeCase(page, { en: 'Edge late' })
     await page.goto(`/admin/collections/edge-cases/${id}?locale=en`)
@@ -167,11 +167,23 @@ test.describe('edge-case schemas', () => {
     await frame.getByTestId('derived-title').dblclick()
     await expect.poll(() => page.evaluate(() => (window as unknown as { held: unknown[] }).held.length)).toBe(1)
 
-    // Edit mode goes off, then the page gets the request and cannot edit in place
+    // Edit mode goes off and on again; then the page gets the request, which
+    // its selection reset turned stale, and cannot edit in place
     await page.getByRole('button', { name: 'Editing on page' }).click()
-    await expect(editToggle).toBeVisible()
-    await page.evaluate(() => (window as unknown as { held: (() => void)[] }).held.forEach((release) => release()))
-    await page.waitForTimeout(500)
+    await editToggle.click()
+    await expect(page.getByRole('button', { name: 'Editing on page' })).toBeVisible()
+    await page.evaluate(() => {
+      const answers: unknown[] = []
+      Object.assign(window, { answers })
+      window.addEventListener('message', (event) => {
+        if ((event.data as { type?: string })?.type === 'payload-visual-editor:inline-edit-end') {
+          answers.push(event.data)
+        }
+      })
+      ;(window as unknown as { held: (() => void)[] }).held.forEach((release) => release())
+    })
+    await expect.poll(() => page.evaluate(() => (window as unknown as { answers: unknown[] }).answers.length)).toBe(1)
+    await expect(page.locator('.pve-popover')).toHaveCount(0)
     await expect(page.locator('#field-title')).not.toBeFocused()
   })
 

@@ -181,6 +181,18 @@ describe('useInlineEdit', () => {
     expect(form.setModified).not.toHaveBeenCalled()
   })
 
+  it('still takes the text but hands back no select once the fallback is dropped', () => {
+    const inline = setup()
+    inline.start(select('title'))
+    inline.dropFallback()
+    expect(inline.end({ outcome: 'unsupported', path: 'title', regionId: 'r-title' })).toBe(null)
+
+    inline.start(select('title'))
+    inline.dropFallback()
+    inline.end({ outcome: 'commit', path: 'title', regionId: 'r-title', value: 'Kept' })
+    expect(form.dispatchFields).toHaveBeenCalledExactlyOnceWith({ path: 'title', type: 'UPDATE', value: 'Kept' })
+  })
+
   it('forgets the waiting edit on reset', () => {
     const inline = setup()
     inline.start(select('title'))
