@@ -28,6 +28,10 @@ export const normalizeBlockOps = (options: BlockOpsOptions | false | undefined):
   }
 }
 
+/** The block slug of a blocks row, from form state. */
+export const rowBlockType = (fields: FormRowsLike, containerPath: string, rowIndex: number): string | undefined =>
+  fields[containerPath]?.rows?.[rowIndex]?.blockType
+
 export const resolveRowIndexById = (fields: FormRowsLike, containerPath: string, rowId: string): null | number => {
   const index = fields[containerPath]?.rows?.findIndex((row) => row.id === rowId) ?? -1
   return index >= 0 ? index : null

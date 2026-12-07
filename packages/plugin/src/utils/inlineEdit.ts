@@ -2,6 +2,8 @@ import type { FormState } from 'payload'
 
 import type { PopoverTarget } from './popoverTarget.js'
 
+import { resolveRowIndexById, rowBlockType } from './blockOps.js'
+
 /** What the admin knows about a field's form state, as far as in-place editing cares. */
 export type InlineFieldState = {
   /** A custom `Field` component replaces the stock input: its UI cannot be reproduced on the page. */
@@ -49,9 +51,7 @@ export const resolveInlineEdit = (
 /** The block slug of the row at `rowPath` (`layout.0`), from form state. */
 export const blockTypeAt = (fields: FormState, rowPath: string): string | undefined => {
   const dot = rowPath.lastIndexOf('.')
-  const containerPath = rowPath.slice(0, dot)
-  const rowIndex = Number(rowPath.slice(dot + 1))
-  return fields[containerPath]?.rows?.[rowIndex]?.blockType
+  return rowBlockType(fields, rowPath.slice(0, dot), Number(rowPath.slice(dot + 1)))
 }
 
 /** Ids of the rows a data path runs through (`layout.0.items.2.text` → two ids); null when a row is missing. */
@@ -83,10 +83,9 @@ export const resolvePathByRowIds = (fields: FormState, path: string, ids: string
       out.push(segment)
       continue
     }
-    const rows = fields[out.join('.')]?.rows ?? []
-    const index = rows.findIndex((row) => row.id === ids[next])
-    next++
-    if (index === -1) {
+    const id = ids[next++]
+    const index = id === undefined ? null : resolveRowIndexById(fields, out.join('.'), id)
+    if (index === null) {
       return null
     }
     out.push(String(index))

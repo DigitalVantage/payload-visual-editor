@@ -12,6 +12,7 @@ import type { BlocksMapLike, FieldSchemaLike } from '../../utils/fieldPaths.js'
 
 import { useLatestCallback } from '../../hooks/useLatestCallback.js'
 import { useForm } from '../../internal/payload-internals.js'
+import { rowBlockType } from '../../utils/blockOps.js'
 import { blockTypeAt, resolveInlineEdit, resolvePathByRowIds, rowIdsOnPath } from '../../utils/inlineEdit.js'
 import { resolvePopoverTarget } from '../../utils/popoverTarget.js'
 
@@ -71,7 +72,7 @@ export const useInlineEdit = ({
     const target = resolvePopoverTarget({
       blocksMap,
       fields: schemaFields,
-      getBlockType: (containerPath, rowIndex) => blockTypeAt(fields, `${containerPath}.${rowIndex}`),
+      getBlockType: (containerPath, rowIndex) => rowBlockType(fields, containerPath, rowIndex),
       path,
     })
     const inline = target && resolveInlineEdit(target, fields[path])

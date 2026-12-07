@@ -10,6 +10,7 @@ import type { PopoverPoint } from '../../utils/popoverPosition.js'
 import type { PopoverTarget } from '../../utils/popoverTarget.js'
 
 import { useLatestCallback } from '../../hooks/useLatestCallback.js'
+import { rowBlockType } from '../../utils/blockOps.js'
 import { collectBlockLabels } from '../../utils/helloPayload.js'
 import { translateIframePoint } from '../../utils/popoverPosition.js'
 import { popoverLabel, resolvePopoverPermissions, resolvePopoverTarget } from '../../utils/popoverTarget.js'
@@ -51,7 +52,7 @@ export const useFieldPopover = ({
   const openPopover = useLatestCallback((payload: PveMessagePayloads['select']): boolean => {
     const region = getRegion(payload.regionId)
     const getBlockType = (containerPath: string, rowIndex: number): string | undefined =>
-      getFields()[containerPath]?.rows?.[rowIndex]?.blockType ??
+      rowBlockType(getFields(), containerPath, rowIndex) ??
       (region?.path === `${containerPath}.${rowIndex}` ? region.blockType : undefined)
 
     const target = resolvePopoverTarget({

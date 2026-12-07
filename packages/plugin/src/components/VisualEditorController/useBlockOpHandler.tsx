@@ -10,7 +10,7 @@ import type { BlockOpHistory } from './useBlockOpHistory.js'
 import { useLatestCallback } from '../../hooks/useLatestCallback.js'
 import { usePveTranslation } from '../../hooks/usePveTranslation.js'
 import { BlocksDrawer, ConfirmationModal, toast, useForm, useModal } from '../../internal/payload-internals.js'
-import { blockOpErrorKey, planBlockOp, resolveRowIndexById } from '../../utils/blockOps.js'
+import { blockOpErrorKey, planBlockOp, resolveRowIndexById, rowBlockType } from '../../utils/blockOps.js'
 import { resolveDataPath } from '../../utils/fieldPaths.js'
 import { collectBlockLabels } from '../../utils/helloPayload.js'
 import { rowIds, snapshotRow } from '../../utils/rowSnapshot.js'
@@ -142,7 +142,7 @@ export const useBlockOpHandler = ({
         ack(op.opId, true)
         return
       case 'remove': {
-        const blockType = fields[op.containerPath]?.rows?.[plan.rowIndex]?.blockType
+        const blockType = rowBlockType(fields, op.containerPath, plan.rowIndex)
         const labels = collectBlockLabels(schemaFields, blocksMap)
         // Like add: a newer remove supersedes one still waiting for confirmation
         if (pendingRemove) {
