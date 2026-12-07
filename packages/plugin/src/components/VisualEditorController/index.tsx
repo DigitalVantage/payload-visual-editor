@@ -42,6 +42,24 @@ import { useHistoryShortcuts } from './useHistoryShortcuts.js'
 import { useRegionWarnings } from './useRegionWarnings.js'
 import { useReverseFocusSync } from './useReverseFocusSync.js'
 
+/** Link from the stock edit view into the dedicated view; null for an unsaved document. */
+const buildViewHref = (args: {
+  adminRoute: string
+  collectionSlug?: string
+  globalSlug?: string
+  id?: number | string
+  viewPath: string
+}): null | string => {
+  const { adminRoute, collectionSlug, globalSlug, id, viewPath } = args
+  if (globalSlug) {
+    return formatAdminURL({ adminRoute, path: buildViewPath(viewPath, { globalSlug }) })
+  }
+  if (collectionSlug && id != null) {
+    return formatAdminURL({ adminRoute, path: buildViewPath(viewPath, { collectionSlug, id }) })
+  }
+  return null
+}
+
 // Document controls are a tight flex row: a wrapped label turns a button into a
 // two- or three-line block. Inline style, since this component ships no stylesheet.
 const ButtonLabel = ({ children }: { children: string }) => <span style={{ whiteSpace: 'nowrap' }}>{children}</span>
@@ -277,20 +295,10 @@ export const VisualEditorController = ({ blockOps, debug }: VisualEditorControll
     regions: regionSummary,
   })
 
-  const runtime = visualEditorRuntime(config.admin)
-  const viewHref = useMemo(() => {
-    if (shell || !runtime?.view) {
-      return null
-    }
-    const adminRoute = config.routes.admin
-    if (globalSlug) {
-      return formatAdminURL({ adminRoute, path: buildViewPath(runtime.view.path, { globalSlug }) })
-    }
-    if (collectionSlug && id != null) {
-      return formatAdminURL({ adminRoute, path: buildViewPath(runtime.view.path, { collectionSlug, id }) })
-    }
-    return null
-  }, [shell, runtime?.view, config.routes.admin, collectionSlug, globalSlug, id])
+  const viewPath = shell ? undefined : visualEditorRuntime(config.admin)?.view?.path
+  const viewHref = viewPath
+    ? buildViewHref({ adminRoute: config.routes.admin, collectionSlug, globalSlug, id, viewPath })
+    : null
 
   const openViewLink = viewHref ? (
     <Button

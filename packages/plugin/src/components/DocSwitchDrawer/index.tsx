@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 
 import { useEffect, useId, useRef, useState } from 'react'
 
+import { useLatestCallback } from '../../hooks/useLatestCallback.js'
 import { usePveTranslation } from '../../hooks/usePveTranslation.js'
 import {
   Drawer,
@@ -80,8 +81,7 @@ export const GlobalDocDrawer = ({ globalSlug, onClose }: GlobalDocDrawerProps) =
   const drawerSlug = `pve-doc-switch-${uid}`
 
   const [document, setDocument] = useState<null | ReactNode>(null)
-  const onCloseRef = useRef(onClose)
-  onCloseRef.current = onClose
+  const closeOnFailure = useLatestCallback(onClose)
 
   useEffect(() => {
     let cancelled = false
@@ -100,7 +100,7 @@ export const GlobalDocDrawer = ({ globalSlug, onClose }: GlobalDocDrawerProps) =
         if (result?.Document) {
           setDocument(result.Document)
         } else {
-          onCloseRef.current()
+          closeOnFailure()
         }
       }
     }
@@ -108,7 +108,7 @@ export const GlobalDocDrawer = ({ globalSlug, onClose }: GlobalDocDrawerProps) =
     return () => {
       cancelled = true
     }
-  }, [globalSlug, drawerSlug, renderDocument])
+  }, [globalSlug, drawerSlug, renderDocument, closeOnFailure])
 
   useEffect(() => {
     openModal(drawerSlug)

@@ -26,7 +26,7 @@ Single source of truth for project tasks. Context for each item: the project ana
 
 - [x] Split `packages/core/src/index.ts` (`initVisualEditing`, ~700 lines) into selection / block-op / drag / message-routing modules — no behavior change
 - [x] Split `VisualEditorController` (~600 lines) into hooks: `useAdminBridgeSession`, `useBlockOpHandler`, `useFieldPopover`, `useReverseFocusSync` — no behavior change
-- [ ] (#16) Enable the React Compiler rules of `eslint-plugin-react-hooks` (`refs`, `set-state-in-effect`, `preserve-manual-memoization`). They flag the latest-ref pattern, now concentrated in `useLatestCallback` (plus `FieldPopover`, `DocSwitchDrawer`, `VisualEditorScreen`). `useEffectEvent` would replace it but needs React 19.2, above the `^19.0` peer
+- [x] (#16) Enable the React Compiler rules of `eslint-plugin-react-hooks` (the whole `recommended` set). `useLatestCallback` now updates its ref in `useInsertionEffect` (stand-in for `useEffectEvent`, which needs React 19.2, above the `^19.0` peer); the components' inline ref writes go through it
 
 ## Tests
 
@@ -73,7 +73,7 @@ From the 2026-11-01 market research (competing plugins, Payload 4, user demand).
 - [x] Block picker thumbnails from blocks' `imageURL` — works through the native BlocksDrawer; the playground draws SVG sketches, e2e asserts them, README says so
 - [ ] (#9) In-place editing for `text`/`textarea` only (contenteditable, commit on Enter/blur, through form state); popover stays for every other field type
 - [ ] Ask Payload (#13979) for stable extension points for visual editors (document controls, edit-view slots)
-- [ ] Internal quality items above: React component tests, permissions contract test, React Compiler rules, non-React example
+- [ ] Internal quality items above: React component tests, permissions contract test
 
 ## Roadmap — Later (validate demand first)
 

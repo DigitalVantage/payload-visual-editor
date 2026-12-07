@@ -69,9 +69,6 @@ export const useBlockOpHandler = ({
   const removeConfirmSlug = `pve-remove-row-${uid}`
 
   const [pendingAdd, setPendingAdd] = useState<null | PendingAdd>(null)
-  // Read by handleOp, which runs from a message listener between renders
-  const pendingAddRef = useRef(pendingAdd)
-  pendingAddRef.current = pendingAdd
   const [pendingRemove, setPendingRemove] = useState<null | PendingRemove>(null)
 
   const ack = useLatestCallback((opId: string, ok: boolean, error?: string): void => {
@@ -108,8 +105,8 @@ export const useBlockOpHandler = ({
         // Blocks: the native picker takes over; the ack is sent when a block
         // is chosen or the drawer is dismissed. A newer add supersedes one
         // still waiting in the open drawer — the latest click wins.
-        if (pendingAddRef.current) {
-          ack(pendingAddRef.current.opId, false, 'cancelled')
+        if (pendingAdd) {
+          ack(pendingAdd.opId, false, 'cancelled')
         }
         setPendingAdd({
           blocks: container.blockReferences ?? (container.blocks as unknown as ClientBlock[]) ?? [],

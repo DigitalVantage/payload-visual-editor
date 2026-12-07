@@ -41,8 +41,15 @@ export const VisualEditorScreen = ({ collectionSlug, docID, globalSlug, visibleE
   const { t } = usePveTranslation()
   const locale = useLocale()
 
-  const [document, setDocument] = useState<null | ReactNode>(null)
-  const [failed, setFailed] = useState(false)
+  const localeCode = locale?.code
+  // A load result is keyed by what it loaded: while the next document (or
+  // locale) is in flight the stale one is not shown, without resetting state
+  // from the effect.
+  const loadKey = JSON.stringify([collectionSlug, docID, globalSlug, localeCode])
+  const [loaded, setLoaded] = useState<null | { document: null | ReactNode; key: string }>(null)
+  const current = loaded?.key === loadKey ? loaded : null
+  const document = current?.document ?? null
+  const failed = current !== null && current.document === null
   // Popover editing covers the common flows — the layout panel is on demand
   // ("Show layout" / chip "show in layout"), Django CMS-sidebar style.
   const [panelCollapsed, setPanelCollapsed] = useState(true)
@@ -56,12 +63,8 @@ export const VisualEditorScreen = ({ collectionSlug, docID, globalSlug, visibleE
     path: globalSlug ? `/globals/${globalSlug}` : `/collections/${collectionSlug}/${docID}`,
   })
 
-  const localeCode = locale?.code
-
   useEffect(() => {
     let cancelled = false
-    setDocument(null)
-    setFailed(false)
     const load = async () => {
       // Globals get no docID — it would leak into the save-action URL
       // (/globals/:slug/:id); paramsOverride routes them instead
@@ -72,20 +75,15 @@ export const VisualEditorScreen = ({ collectionSlug, docID, globalSlug, visibleE
         redirectAfterDuplicate: false,
         ...(globalSlug ? { paramsOverride: { segments: ['globals', globalSlug] } } : { docID: docID! }),
       } as Parameters<typeof renderDocument>[0])
-      if (cancelled) {
-        return
-      }
-      if (result?.Document) {
-        setDocument(result.Document)
-      } else {
-        setFailed(true)
+      if (!cancelled) {
+        setLoaded({ document: result?.Document ?? null, key: loadKey })
       }
     }
     void load()
     return () => {
       cancelled = true
     }
-  }, [collectionSlug, docID, globalSlug, localeCode, renderDocument])
+  }, [collectionSlug, docID, globalSlug, localeCode, loadKey, renderDocument])
 
   const shellValue = useMemo(
     () => ({

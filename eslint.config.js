@@ -28,16 +28,12 @@ export default tseslint.config(
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
     },
   },
-  // Classic hook rules only. The React Compiler rules in `recommended`
-  // (refs, set-state-in-effect, …) reject the latest-ref pattern
-  // (`useLatestCallback` and a few components); adopting them is in TODO.md.
+  // Classic hook rules plus the React Compiler rules (refs, purity,
+  // set-state-in-effect, …); missing effect deps fail the lint too.
   {
     files: ['packages/plugin/src/**/*.{ts,tsx}', 'packages/react/src/**/*.{ts,tsx}', 'dev/**/*.tsx'],
     plugins: { 'react-hooks': reactHooks },
-    rules: {
-      'react-hooks/exhaustive-deps': 'error',
-      'react-hooks/rules-of-hooks': 'error',
-    },
+    rules: { ...reactHooks.configs.recommended.rules, 'react-hooks/exhaustive-deps': 'error' },
   },
   prettier,
 )

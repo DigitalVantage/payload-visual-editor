@@ -8,6 +8,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { PopoverPoint } from '../../utils/popoverPosition.js'
 import type { PopoverTarget } from '../../utils/popoverTarget.js'
 
+import { useLatestCallback } from '../../hooks/useLatestCallback.js'
 import { usePveTranslation } from '../../hooks/usePveTranslation.js'
 import {
   FieldPathContext,
@@ -113,25 +114,24 @@ export const FieldPopover = ({
   // Escape handling must survive @faceless-ui/modal's own document listener: it
   // reduces to a fresh state object on EVERY Escape, re-rendering context
   // consumers synchronously mid-dispatch — a dep-bound listener would be
-  // detached/re-attached during the event and never fire. Attach once, read
-  // through a ref, and use the capture phase so the guard still sees the
+  // detached/re-attached during the event and never fire. Attach once through
+  // a stable callback, and use the capture phase so the guard still sees the
   // pre-event modal state (a press that closes a drawer must not also close
   // the popover).
-  const onEscapeRef = useRef<() => void>(null!)
-  onEscapeRef.current = () => {
+  const onEscape = useLatestCallback(() => {
     if (!oneModalIsOpen) {
       onClose()
     }
-  }
+  })
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
       if (event.key === 'Escape') {
-        onEscapeRef.current()
+        onEscape()
       }
     }
     document.addEventListener('keydown', onKeyDown, { capture: true })
     return () => document.removeEventListener('keydown', onKeyDown, { capture: true })
-  }, [])
+  }, [onEscape])
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
