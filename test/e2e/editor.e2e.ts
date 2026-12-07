@@ -279,6 +279,22 @@ test.describe('visual editor', () => {
     await expect(pageHeading).toBeVisible()
   })
 
+  test('turning edit mode off while editing in place keeps the typed text', async ({ page }) => {
+    await login(page, 'dev@payloadcms.com')
+    const { frame } = await openTestPage(page, 'e2e-inline-off')
+    const heading = frame.locator('[data-pve-field="layout.0.heading"]')
+    await heading.dblclick()
+    await expect(heading).toHaveAttribute('contenteditable', /.+/)
+    await page.keyboard.press('End')
+    await page.keyboard.type(' kept')
+
+    // Leaving the page for the toolbar commits the text before edit mode goes off
+    await page.getByRole('button', { name: 'Editing on page' }).click()
+    await expect(page.getByRole('button', { name: 'Edit on page' })).toBeVisible()
+    await expect(heading).not.toHaveAttribute('contenteditable')
+    await expect(page.locator('#field-layout__0__heading')).toHaveValue('E2E hero kept')
+  })
+
   test('double-click on a field that is not plain text focuses it in the fields panel', async ({ page }) => {
     await login(page, 'dev@payloadcms.com')
     const { frame } = await openTestPage(page, 'e2e-panel-focus', [

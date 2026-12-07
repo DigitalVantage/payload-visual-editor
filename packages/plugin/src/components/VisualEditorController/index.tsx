@@ -361,8 +361,9 @@ export const VisualEditorController = ({ blockOps, debug, inlineEdit = true }: V
     const enabled = !editMode
     setEditMode(enabled)
     if (!enabled) {
+      // A waiting in-place edit is kept: leaving the page for this button
+      // commits it, and its text may arrive after this click
       clearPopover()
-      inline.reset()
     }
     send('edit-mode', { enabled })
   }
