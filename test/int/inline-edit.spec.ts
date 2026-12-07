@@ -168,6 +168,26 @@ describe('in-place text editing', () => {
     expect(summary.firstChild).toBe(textNode)
   })
 
+  // Shapes contenteditable="true" leaves behind (Chrome: Enter wraps the new line in a <div>)
+  it.each([
+    ['an empty last line', 'First<div><br></div>', 'First\n'],
+    ['two empty last lines', 'First<div><br></div><div><br></div>', 'First\n\n'],
+    ['an empty line in between', 'First<div><br></div><div>Third</div>', 'First\n\nThird'],
+    ['every line in a block', '<div>First</div><div><br></div><div>Third</div>', 'First\n\nThird'],
+    ['text after a block', '<div>First</div>Second', 'First\nSecond'],
+    ['line breaks as <br>', 'First<br><br>Third<br>', 'First\n\nThird'],
+  ])('reads %s as typed', (_shape, html, typed) => {
+    const summary = element('summary')
+    const textNode = summary.firstChild as Text
+    startEdit('summary', 'First  line', true)
+    summary.innerHTML = html
+
+    press(summary, 'Enter', { ctrlKey: true })
+
+    expect(lastEnd()).toMatchObject({ outcome: 'commit', value: typed })
+    expect(summary.firstChild).toBe(textNode)
+  })
+
   it('blocks Shift+Enter in a single-line field without committing', () => {
     const title = element('title')
     startEdit('title', 'Hello world')

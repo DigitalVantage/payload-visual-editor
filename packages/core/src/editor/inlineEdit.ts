@@ -33,24 +33,57 @@ const BLOCK_TAGS = new Set(['DIV', 'LI', 'P'])
 /**
  * The typed text, read from the DOM rather than from the rendering (innerText
  * applies CSS: it collapses spaces and follows `text-transform`). Line breaks
- * the browser inserted as `<br>` or as block elements count as "\n"; a final
- * `<br>` is the caret placeholder browsers keep after a trailing break.
+ * the browser inserted as `<br>` or as block elements count as "\n". A `<br>`
+ * that ends the element or one of its blocks is the caret placeholder browsers
+ * keep in an empty or trailing line (`a<br>`, `a<div><br></div>`): it is the
+ * content of its line, not a break of its own.
  */
 const typedText = (element: HTMLElement): string => {
+  const isPlaceholder = (br: HTMLBRElement): boolean => {
+    const parent = br.parentElement
+    return br === parent?.lastChild && (parent === element || BLOCK_TAGS.has(parent.tagName))
+  }
   let text = ''
+  // Whether the current line holds anything yet, and whether a block just closed it
+  let lineHasContent = false
+  let blockClosedLine = false
+  const breakLine = (): void => {
+    if (lineHasContent) {
+      text += '\n'
+    }
+    lineHasContent = false
+    blockClosedLine = false
+  }
   const walk = (node: Node): void => {
     for (const child of node.childNodes) {
       if (child instanceof Text) {
+        if (child.data === '') {
+          continue
+        }
+        if (blockClosedLine) {
+          breakLine()
+        }
         text += child.data
+        lineHasContent = !child.data.endsWith('\n')
       } else if (child instanceof HTMLBRElement) {
-        if (child !== element.lastChild) {
+        if (isPlaceholder(child)) {
+          lineHasContent = true
+        } else {
+          if (blockClosedLine) {
+            breakLine()
+          }
           text += '\n'
+          lineHasContent = false
         }
       } else if (child instanceof HTMLElement) {
-        if (BLOCK_TAGS.has(child.tagName) && text !== '' && !text.endsWith('\n')) {
-          text += '\n'
+        const block = BLOCK_TAGS.has(child.tagName)
+        if (block) {
+          breakLine()
         }
         walk(child)
+        if (block) {
+          blockClosedLine = true
+        }
       }
     }
   }
