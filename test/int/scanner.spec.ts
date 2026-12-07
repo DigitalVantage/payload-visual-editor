@@ -68,7 +68,7 @@ describe('scanRegions', () => {
     expect(messages).toEqual([
       '[@digitalvantage/payload-visual-editor] data-pve-container="orphan.list" has no data-pve-scope ancestor, ' +
         'so the editor ignores it. Wrap the markup of the document it belongs to in ' +
-        'payloadEditable.scope({ collection, id }) or ({ global }).',
+        'payloadEditable.scope(…) or pveAttr.scope(…), given { collection, id } or { global }.',
     ])
     warn.mockRestore()
   })

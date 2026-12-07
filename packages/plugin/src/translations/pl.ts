@@ -20,10 +20,10 @@ export const pl: typeof en = {
     diagProtocolMismatch:
       'Panel ({{admin}}) i strona ({{page}}) używają różnych wersji protokołu, więc strona zostaje tylko do odczytu. Zainstaluj tę samą wersję wszystkich trzech pakietów.',
     diagRegionsNone:
-      'Strona nie oznacza żadnych edytowalnych regionów. Oznacz pola przez payloadEditable(path) wewnątrz payloadEditable.scope(…).',
+      'Strona nie oznacza żadnych edytowalnych regionów. Oznacz pola przez payloadEditable(path), pveAttr.field(path) lub atrybut data-pve-field, wewnątrz zakresu dokumentu: payloadEditable.scope(…), pveAttr.scope(…) lub data-pve-scope.',
     diagRegionsOk: 'Edytowalne regiony tego dokumentu na stronie: {{count}}.',
     diagRegionsOtherDoc:
-      'Strona oznacza regiony ({{count}}), ale żaden nie należy do tego dokumentu. Sprawdź kolekcję, global i id przekazane do payloadEditable.scope(…).',
+      'Strona oznacza regiony ({{count}}), ale żaden nie należy do tego dokumentu. Sprawdź kolekcję, global i id, które strona przekazuje do payloadEditable.scope(…) lub pveAttr.scope(…) albo wpisuje w data-pve-scope.',
     diagRegionsUnknown: 'Włącz edycję na stronie, aby wyszukać edytowalne regiony.',
     diagVersionMismatch:
       'Wersje pakietów się różnią: panel {{admin}}, strona {{page}}. Trzymaj wszystkie trzy pakiety na tej samej wersji.',

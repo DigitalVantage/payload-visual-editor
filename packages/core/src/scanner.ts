@@ -21,7 +21,7 @@ const warnUnscoped = (element: Element): void => {
   warnedUnscoped.add(marked)
   devWarn(
     `${marked} has no ${PVE_ATTR.scope} ancestor, so the editor ignores it. ` +
-      'Wrap the markup of the document it belongs to in payloadEditable.scope({ collection, id }) or ({ global }).',
+      'Wrap the markup of the document it belongs to in payloadEditable.scope(…) or pveAttr.scope(…), given { collection, id } or { global }.',
   )
 }
 

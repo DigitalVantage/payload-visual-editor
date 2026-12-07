@@ -18,10 +18,10 @@ export const en = {
     diagProtocolMismatch:
       'The admin ({{admin}}) and the page ({{page}}) speak different protocol versions, so the page stays read-only. Install the same version of all three packages.',
     diagRegionsNone:
-      'The page marks no editable regions. Mark fields with payloadEditable(path) inside payloadEditable.scope(…).',
+      'The page marks no editable regions. Mark fields with payloadEditable(path), pveAttr.field(path) or a data-pve-field attribute, inside the document scope: payloadEditable.scope(…), pveAttr.scope(…) or data-pve-scope.',
     diagRegionsOk: '{{count}} editable regions of this document on the page.',
     diagRegionsOtherDoc:
-      'The page marks {{count}} regions, none of them in this document. Check the collection, global and id passed to payloadEditable.scope(…).',
+      'The page marks {{count}} regions, none of them in this document. Check the collection, global and id the page gives payloadEditable.scope(…) or pveAttr.scope(…), or writes into data-pve-scope.',
     diagRegionsUnknown: 'Turn on Edit on page to look for editable regions.',
     diagVersionMismatch:
       'Package versions differ: admin {{admin}}, page {{page}}. Keep all three packages on the same version.',
