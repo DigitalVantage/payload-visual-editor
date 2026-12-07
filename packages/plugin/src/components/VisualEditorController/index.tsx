@@ -195,8 +195,12 @@ export const VisualEditorController = ({ blockOps, debug, inlineEdit = true }: V
     }
   })
 
-  // The popover in the dedicated view, the fields panel otherwise
+  // The popover in the dedicated view, the fields panel otherwise. Collapsed
+  // rows along the path open first, so the field shows wherever it is edited.
   const openEditor = (payload: PveMessagePayloads['select']): void => {
+    for (const expansion of collectRowExpansions(getFields(), payload.path)) {
+      dispatchFields({ path: expansion.path, type: 'SET_ROW_COLLAPSED', updatedRows: expansion.updatedRows })
+    }
     if (shell && !inDrawer && openPopover(payload)) {
       return
     }
@@ -208,9 +212,7 @@ export const VisualEditorController = ({ blockOps, debug, inlineEdit = true }: V
     if (!isValidDataPath(path)) {
       return
     }
-    for (const expansion of collectRowExpansions(getFields(), path)) {
-      dispatchFields({ path: expansion.path, type: 'SET_ROW_COLLAPSED', updatedRows: expansion.updatedRows })
-    }
+    // Text edited on the page leaves the fields panel as the editor arranged it
     if (inline.start(payload)) {
       clearPopover()
       return

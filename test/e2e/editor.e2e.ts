@@ -359,22 +359,35 @@ test.describe('visual editor', () => {
     }
   })
 
-  test('double-click-to-edit expands a collapsed block row', async ({ page }) => {
-    const frame = await openHomePageInLivePreview(page, 'dev@payloadcms.com')
-    await enableEditMode(page)
-    await ensureHeroRowExpanded(page)
-
+  test('double-click-to-edit expands a collapsed block row for the panel, not for in-place text', async ({ page }) => {
+    await login(page, 'dev@payloadcms.com')
+    const { frame } = await openTestPage(page, 'e2e-collapsed', [
+      { blockType: 'hero', heading: 'E2E hero', subheading: 'Collapsed rows fixture' },
+      { blockType: 'content', body: richTextValue('Rich text body') },
+    ])
+    const toggles = page.locator('#field-layout .collapsible__toggle')
     const heading = page.locator('#field-layout__0__heading')
-    const heroToggle = page.locator('#field-layout .collapsible__toggle').first()
-    await heroToggle.click()
+    const body = page.locator('#field-layout [data-lexical-editor="true"]')
+    // By keyboard: the block name input lies over a row's toggle
+    for (const index of [0, 1]) {
+      await toggles.nth(index).focus()
+      await page.keyboard.press('Enter')
+    }
     await expect(heading).toBeHidden()
+    await expect(body).toBeHidden()
 
+    // Text edited on the page leaves its row as it was
     const pageHeading = frame.locator('[data-pve-field="layout.0.heading"]')
     await pageHeading.dblclick()
-    await expect(heading).toBeVisible()
     await expect(pageHeading).toHaveAttribute('contenteditable', /.+/)
     await page.keyboard.press('Escape')
     await expect(pageHeading).not.toHaveAttribute('contenteditable')
+    await expect(heading).toBeHidden()
+
+    // A field that opens in the panel expands its row first
+    await frame.locator('[data-pve-field="layout.1.body"]').dblclick()
+    await expect(body).toBeVisible()
+    await expect(heading).toBeHidden()
   })
 
   test('focusing an admin field flashes the element on the page', async ({ page }) => {
