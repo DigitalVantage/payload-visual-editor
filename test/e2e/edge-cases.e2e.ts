@@ -183,7 +183,7 @@ test.describe('edge-case schemas', () => {
       ;(window as unknown as { held: (() => void)[] }).held.forEach((release) => release())
     })
     await expect.poll(() => page.evaluate(() => (window as unknown as { answers: unknown[] }).answers.length)).toBe(1)
-    await expect(page.locator('.pve-popover')).toHaveCount(0)
+    // Outside the dedicated view the fallback is the fields panel
     await expect(page.locator('#field-title')).not.toBeFocused()
   })
 

@@ -203,7 +203,7 @@ describe('useInlineEdit', () => {
     })
 
     form.getFields.mockReturnValue(formState())
-    inline.start(select('layout.1.heading'))
+    expect(inline.start(select('layout.1.heading'))).toBe(true)
     form.getFields.mockReturnValue(formState(['a']))
     expect(inline.end({ outcome: 'unsupported', path: 'layout.1.heading', regionId: 'r-layout.1.heading' })).toBe(null)
   })
@@ -224,7 +224,7 @@ describe('useInlineEdit', () => {
     expect(form.dispatchFields).toHaveBeenLastCalledWith({ path: 'layout.0.heading', type: 'UPDATE', value: 'New' })
 
     form.getFields.mockReturnValue(formState())
-    inline.start(select('layout.1.heading'))
+    expect(inline.start(select('layout.1.heading'))).toBe(true)
     form.getFields.mockReturnValue(formState(['a']))
     inline.end({ outcome: 'commit', path: 'layout.1.heading', regionId: 'r-layout.1.heading', value: 'Lost' })
     expect(form.dispatchFields).toHaveBeenCalledTimes(1)

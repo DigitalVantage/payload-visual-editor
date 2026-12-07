@@ -100,10 +100,11 @@ describe('inlineEditAvailable', () => {
     expect(inlineEditAvailable({ handshake: connected, inDrawer: false, option: true })).toBe(true)
   })
 
-  it('is off with the option off, in a drawer, before the handshake, or with an older SDK', () => {
+  it('is off with the option off, in a drawer, without a handshake, or with an older SDK', () => {
     expect(inlineEditAvailable({ handshake: connected, inDrawer: false, option: false })).toBe(false)
     expect(inlineEditAvailable({ handshake: connected, inDrawer: true, option: true })).toBe(false)
     expect(inlineEditAvailable({ handshake: { status: 'pending' }, inDrawer: false, option: true })).toBe(false)
+    expect(inlineEditAvailable({ handshake: { status: 'timeout' }, inDrawer: false, option: true })).toBe(false)
     const olderSdk = { protocolVersion: 1, sdkVersion: '1.1.0', status: 'connected' } as const
     expect(inlineEditAvailable({ handshake: olderSdk, inDrawer: false, option: true })).toBe(false)
   })
