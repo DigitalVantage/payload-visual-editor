@@ -25,13 +25,16 @@ const warnUnscoped = (element: Element): void => {
   )
 }
 
+/** The scope of the document a marked element belongs to: its nearest scope ancestor's, if not empty. */
+const scopeOf = (element: Element): null | string =>
+  element.closest(`[${PVE_ATTR.scope}]`)?.getAttribute(PVE_ATTR.scope) || null
+
 export const scanRegions = (root: ParentNode = document): ScannedRegion[] => {
   const regions: ScannedRegion[] = []
   const elements = root.querySelectorAll(`[${PVE_ATTR.field}], [${PVE_ATTR.container}]`)
 
   for (const element of elements) {
-    const scopeElement = element.closest(`[${PVE_ATTR.scope}]`)
-    const scope = scopeElement?.getAttribute(PVE_ATTR.scope)
+    const scope = scopeOf(element)
     if (!scope) {
       warnUnscoped(element)
       continue
@@ -118,10 +121,11 @@ export class RegionRegistry {
    * Looked up on every pointer move, hence the index. An element the page has
    * just rendered is unknown until the debounced rescan runs, so a miss while
    * one is pending rescans now: a click right after a re-render still lands.
+   * An element outside any scope never becomes a region, so it costs no rescan.
    */
   regionForElement(element: Element): ScannedRegion | undefined {
     const region = this.byElement.get(element)
-    if (region || this.rescanTimer === null) {
+    if (region || this.rescanTimer === null || !scopeOf(element)) {
       return region
     }
     clearTimeout(this.rescanTimer)

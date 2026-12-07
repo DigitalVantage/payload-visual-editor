@@ -2,7 +2,7 @@
 import type { ScannedRegion } from '@digitalvantage/payload-visual-editor-core'
 
 import { RegionRegistry, scanRegions, toProtocolRegions } from '@digitalvantage/payload-visual-editor-core'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 beforeEach(() => {
   document.body.innerHTML = `
@@ -18,6 +18,10 @@ beforeEach(() => {
     </header>
     <div data-pve-field="orphan.path">no scope ancestor</div>
   `
+})
+
+afterEach(() => {
+  vi.restoreAllMocks()
 })
 
 describe('scanRegions', () => {
@@ -44,8 +48,15 @@ describe('scanRegions', () => {
     expect(navLabel).toMatchObject({ kind: 'field', scope: 'global:header' })
   })
 
-  it('skips elements without a scope ancestor', () => {
-    expect(scanRegions().some((r) => r.path === 'orphan.path')).toBe(false)
+  it('skips elements without a scope ancestor, or under an empty scope', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      '<div data-pve-scope=""><span data-pve-field="blank.path">x</span></div>',
+    )
+    const paths = scanRegions().map((r) => r.path)
+    expect(paths).not.toContain('orphan.path')
+    expect(paths).not.toContain('blank.path')
   })
 
   it('warns once per unscoped path, however often it rescans', () => {
@@ -142,6 +153,28 @@ describe('RegionRegistry', () => {
     expect(registry.regionForElement(heading)).toMatchObject({ element: heading, path: 'layout.0.title' })
     expect(onChange).toHaveBeenCalledTimes(1)
     expect(onRescan).toHaveBeenCalledTimes(1)
+
+    registry.stop()
+  })
+
+  it('does not rescan early for a field outside any scope, which never becomes a region', async () => {
+    const onRescan = vi.fn()
+    const registry = new RegionRegistry({ debounceMs: 60_000, onRescan })
+
+    registry.start()
+    onRescan.mockClear()
+    document.querySelector('h1')!.textContent = 'Changed'
+    await Promise.resolve()
+
+    expect(registry.regionForElement(document.querySelector('[data-pve-field="orphan.path"]')!)).toBeUndefined()
+    // An empty scope is no scope either
+    const blankScope = document.createElement('div')
+    blankScope.setAttribute('data-pve-scope', '')
+    blankScope.innerHTML = '<span data-pve-field="blank.path">x</span>'
+    document.body.append(blankScope)
+    await Promise.resolve()
+    expect(registry.regionForElement(blankScope.firstElementChild!)).toBeUndefined()
+    expect(onRescan).not.toHaveBeenCalled()
 
     registry.stop()
   })
