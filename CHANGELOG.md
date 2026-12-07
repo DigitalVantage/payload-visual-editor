@@ -20,6 +20,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- A click or double-click on an element the page rendered less than 100 ms earlier (a fetch-and-swap refresh, a re-render after a save) used to do nothing, because the SDK only learned about new elements on its debounced rescan. It now rescans at once when the pointer lands on an element it does not know yet.
 - Dismissing the remove confirmation with Escape now acks the remove as `cancelled`. It used to stay pending on the page until it expired after 60 s, and a second remove arriving while the confirmation was open dropped the first one's ack; it now cancels the first.
 
 ## [1.1.0] — 2026-11-02

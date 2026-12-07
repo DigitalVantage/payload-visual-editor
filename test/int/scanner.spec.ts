@@ -118,6 +118,34 @@ describe('RegionRegistry', () => {
     registry.stop()
   })
 
+  it('finds an element rendered since the last scan without waiting for the debounce', async () => {
+    const onChange = vi.fn()
+    const onRescan = vi.fn()
+    const registry = new RegionRegistry({ debounceMs: 60_000, onChange, onRescan })
+
+    registry.start()
+    onChange.mockClear()
+    onRescan.mockClear()
+
+    // Nothing pending: a miss stays a miss and costs no rescan
+    expect(registry.regionForElement(document.body)).toBeUndefined()
+    expect(onRescan).not.toHaveBeenCalled()
+
+    // The page swaps its markup (a fetch-and-swap refresh); the rescan is still debounced
+    const main = document.querySelector('main')!
+    const next = main.cloneNode(true) as Element
+    next.querySelector('h1')!.setAttribute('data-pve-field', 'layout.0.title')
+    main.replaceWith(next)
+    await Promise.resolve()
+
+    const heading = next.querySelector('h1')!
+    expect(registry.regionForElement(heading)).toMatchObject({ element: heading, path: 'layout.0.title' })
+    expect(onChange).toHaveBeenCalledTimes(1)
+    expect(onRescan).toHaveBeenCalledTimes(1)
+
+    registry.stop()
+  })
+
   it('stops observing on stop and re-reports on restart', async () => {
     const onChange = vi.fn()
     const registry = new RegionRegistry({ debounceMs: 5, onChange })

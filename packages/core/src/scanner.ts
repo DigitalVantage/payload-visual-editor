@@ -114,8 +114,19 @@ export class RegionRegistry {
     return this.scanned
   }
 
-  /** Looked up on every pointer move, hence the index. */
+  /**
+   * Looked up on every pointer move, hence the index. An element the page has
+   * just rendered is unknown until the debounced rescan runs, so a miss while
+   * one is pending rescans now: a click right after a re-render still lands.
+   */
   regionForElement(element: Element): ScannedRegion | undefined {
+    const region = this.byElement.get(element)
+    if (region || this.rescanTimer === null) {
+      return region
+    }
+    clearTimeout(this.rescanTimer)
+    this.rescanTimer = null
+    this.rescan()
     return this.byElement.get(element)
   }
 
