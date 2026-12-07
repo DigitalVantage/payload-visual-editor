@@ -103,7 +103,30 @@ export type PveMessagePayloads = {
     /** Translated overlay text; missing entries fall back to English. */
     strings?: Partial<PveOverlayStrings>
   }
-  'hello-ack': { draft?: boolean; sdkVersion: string }
+  /** `inlineEdit`: the SDK can edit plain-text fields in place (SDK 1.2+). */
+  'hello-ack': { draft?: boolean; inlineEdit?: boolean; sdkVersion: string }
+  /**
+   * Admin → page: edit this field region in place instead of opening a popover.
+   * `value` is the field's current value; the page refuses (`unsupported`) when
+   * the element does not hold exactly that text.
+   */
+  'inline-edit': {
+    multiline: boolean
+    path: string
+    point?: { x: number; y: number }
+    regionId: string
+    value: string
+  }
+  /**
+   * Page → admin: how an in-place edit ended. `value` comes with `commit` only;
+   * the admin applies it to the field it asked to edit, through form state.
+   */
+  'inline-edit-end': {
+    outcome: 'cancel' | 'commit' | 'unsupported'
+    path: string
+    regionId: string
+    value?: string
+  }
   hover: { path: string; regionId: string; scope: string } | null
   locale: { locale: string }
   op: PveOp

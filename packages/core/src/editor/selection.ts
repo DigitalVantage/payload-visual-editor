@@ -4,6 +4,7 @@ import type { OverlayRenderer } from '../overlay/index.js'
 import type { RegionRegistry, ScannedRegion } from '../scanner.js'
 import type { BlockOps } from './blockOps.js'
 import type { DocAccess } from './docAccess.js'
+import type { InlineEdit } from './inlineEdit.js'
 import type { RowDrag } from './rowDrag.js'
 
 import { PVE_ATTR } from '../attrs.js'
@@ -19,6 +20,13 @@ export type Selection = {
   detach: () => void
   /** Flash the best region for a path (reverse focus sync), scrolling it into view. */
   flashPath: (path: string) => void
+  /**
+   * The region of the last `select` sent to the admin. Region ids repeat when
+   * a path is rendered twice; this is the element the user actually picked.
+   * It outlives the lock on purpose: the admin's `inline-edit` answers that
+   * `select`, and the caller re-checks that the element is still connected.
+   */
+  lastSelected: () => null | ScannedRegion
   /** Drops hover and lock without notifying the admin. */
   reset: () => void
   /** Nodes may be replaced (live-preview re-render) or removed (block op) — re-resolve by identity. */
@@ -30,6 +38,8 @@ export type SelectionDeps = {
   blockOps: Pick<BlockOps, 'moveRow' | 'opsForRow' | 'rowAction'>
   bridge: Pick<SiteBridge, 'readOnly' | 'send'>
   chip: Pick<RowChip, 'hide' | 'show'>
+  /** Pointer events inside a field being edited in place belong to the text, not the canvas. */
+  inline: Pick<InlineEdit, 'contains'>
   overlay: Pick<OverlayRenderer, 'flash' | 'layerContains' | 'setHover' | 'setLocked'>
   registry: Pick<RegionRegistry, 'regionForElement' | 'regions'>
   rowDrag: Pick<RowDrag, 'active' | 'start'>
@@ -67,6 +77,7 @@ export const createSelection = ({
   blockOps,
   bridge,
   chip,
+  inline,
   overlay,
   registry,
   rowDrag,
@@ -74,6 +85,7 @@ export const createSelection = ({
   let hovered: null | ScannedRegion = null
   let locked: null | ScannedRegion = null
   let chipRegion: null | ScannedRegion = null
+  let lastSelected: null | ScannedRegion = null
   // Switch regions highlight locally but are not admin hovers — dedupe on what
   // the admin actually saw last
   let lastHoverSent: null | string = null
@@ -158,6 +170,7 @@ export const createSelection = ({
 
   /** Lock the region (rows stand in for their leaves) and ask the admin to edit it. */
   const sendSelect = (region: ScannedRegion, point?: { x: number; y: number }): void => {
+    lastSelected = region
     setLocked(rowRegionFor(region) ?? region)
     const rect = region.element.getBoundingClientRect()
     bridge.send('select', {
@@ -208,7 +221,7 @@ export const createSelection = ({
   // Single click only selects (lock + chip); editing waits for a double-click
   // or the chip's edit button, so browsing marked content doesn't spawn popovers.
   const onClick = (event: MouseEvent): void => {
-    if (overlay.layerContains(event.target)) {
+    if (overlay.layerContains(event.target) || inline.contains(event.target)) {
       return
     }
     const region = regionFromEventTarget(event.target)
@@ -225,7 +238,7 @@ export const createSelection = ({
   }
 
   const onDblClick = (event: MouseEvent): void => {
-    if (overlay.layerContains(event.target)) {
+    if (overlay.layerContains(event.target) || inline.contains(event.target)) {
       return
     }
     const region = regionFromEventTarget(event.target)
@@ -245,7 +258,12 @@ export const createSelection = ({
   // The second mousedown of a double-click would select a word — suppress it
   // on marked regions so dblclick-to-edit doesn't highlight page text.
   const onMouseDown = (event: MouseEvent): void => {
-    if (event.detail > 1 && !overlay.layerContains(event.target) && regionFromEventTarget(event.target)) {
+    if (
+      event.detail > 1 &&
+      !overlay.layerContains(event.target) &&
+      !inline.contains(event.target) &&
+      regionFromEventTarget(event.target)
+    ) {
       event.preventDefault()
     }
   }
@@ -351,6 +369,7 @@ export const createSelection = ({
       }
     },
     clearLock: () => setLocked(null, { notify: false }),
+    lastSelected: () => lastSelected,
     detach: () => {
       document.removeEventListener('pointermove', onPointerMove)
       document.documentElement.removeEventListener('pointerleave', onPointerLeave)
@@ -380,6 +399,7 @@ export const createSelection = ({
       overlay.flash(target.element)
     },
     reset: () => {
+      lastSelected = null
       setLocked(null, { notify: false })
       setHovered(null)
     },

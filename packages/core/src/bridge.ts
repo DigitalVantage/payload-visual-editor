@@ -72,7 +72,7 @@ export class SiteBridge {
           `[@digitalvantage/payload-visual-editor] Protocol version mismatch (admin sent v${message.version}) — falling back to read-only overlay. Align plugin and SDK versions.`,
         )
       }
-      this.send('hello-ack', { draft: this.draft, sdkVersion: SDK_VERSION })
+      this.send('hello-ack', { draft: this.draft, inlineEdit: true, sdkVersion: SDK_VERSION })
     } else if (!this.sessionId || message.sessionId !== this.sessionId) {
       return
     }

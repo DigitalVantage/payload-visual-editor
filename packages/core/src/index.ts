@@ -10,12 +10,13 @@ export * from './permissions.js'
 export * from './protocol.js'
 export * from './scanner.js'
 
-import type { PveOverlayStrings } from './protocol.js'
+import type { PveMessagePayloads, PveOverlayStrings } from './protocol.js'
 import type { ScannedRegion } from './scanner.js'
 
 import { SiteBridge } from './bridge.js'
 import { createBlockOps } from './editor/blockOps.js'
 import { createDocAccess } from './editor/docAccess.js'
+import { createInlineEdit } from './editor/inlineEdit.js'
 import { createRowDrag } from './editor/rowDrag.js'
 import { createSelection } from './editor/selection.js'
 import { createTimers } from './editor/timers.js'
@@ -71,6 +72,27 @@ export const initVisualEditing = (options: VisualEditingOptions): (() => void) =
   })
   const rowDrag = createRowDrag({ blockOps, dropIndicator })
 
+  const inline = createInlineEdit({ onEnd: (end) => bridge.send('inline-edit-end', end) })
+
+  const startInlineEdit = (request: PveMessagePayloads['inline-edit']): void => {
+    // Only the region the user just picked: an id alone may match a second
+    // rendering of the same field elsewhere on the page
+    const region = selection.lastSelected()
+    const started =
+      editMode &&
+      region !== null &&
+      region.regionId === request.regionId &&
+      region.kind === 'field' &&
+      region.path === request.path &&
+      region.element.isConnected &&
+      region.element instanceof HTMLElement &&
+      access.isEditable(region) &&
+      inline.start(region.element, request)
+    if (!started) {
+      bridge.send('inline-edit-end', { outcome: 'unsupported', path: request.path, regionId: request.regionId })
+    }
+  }
+
   const registry = new RegionRegistry({
     onChange: (regions) => {
       blockOps.regionsChanged()
@@ -83,6 +105,7 @@ export const initVisualEditing = (options: VisualEditingOptions): (() => void) =
     onRescan: (regions) => {
       access.indexRows(regions)
       blockOps.updateEmptyContainers(regions)
+      inline.dropIfDetached()
       selection.resolveAfterRescan(regions)
       outlines.setTargets(outlineTargets(regions))
       overlay.refresh()
@@ -101,7 +124,7 @@ export const initVisualEditing = (options: VisualEditingOptions): (() => void) =
     outlines.refresh()
   })
 
-  const selection = createSelection({ access, blockOps, bridge, chip, overlay, registry, rowDrag })
+  const selection = createSelection({ access, blockOps, bridge, chip, inline, overlay, registry, rowDrag })
 
   const applyStrings = (strings: Partial<PveOverlayStrings> | undefined): void => {
     const resolved = { ...DEFAULT_OVERLAY_STRINGS, ...strings }
@@ -131,6 +154,7 @@ export const initVisualEditing = (options: VisualEditingOptions): (() => void) =
         outlines.flash()
       }
     } else {
+      inline.abort()
       selection.detach()
       rowDrag.cancel()
       timers.clear()
@@ -176,6 +200,7 @@ export const initVisualEditing = (options: VisualEditingOptions): (() => void) =
         access.applyHello(message.payload)
         applyStrings(message.payload.strings)
         setOutlineAll(message.payload.outlineAll ?? false)
+        inline.abort()
         if (message.payload.editMode && editMode) {
           // New admin session while already editing: re-report to the new
           // session and recompute affordances (docs/permissions may differ)
@@ -185,6 +210,9 @@ export const initVisualEditing = (options: VisualEditingOptions): (() => void) =
         } else {
           setEditMode(message.payload.editMode)
         }
+        break
+      case 'payload-visual-editor:inline-edit':
+        startInlineEdit(message.payload)
         break
       case 'payload-visual-editor:op-ack':
         blockOps.handleAck(message.payload)
