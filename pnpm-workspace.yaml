@@ -18,3 +18,9 @@ overrides:
   dompurify: ^3.5.1
   # @lexical/headless (via @payloadcms/richtext-lexical) asks for ^20
   happy-dom: ^21.0.4
+  # @swc/cli 0.8.2 (latest) asks for minimatch ^9 (GHSA-g3hv-75wg-m249,
+  # GHSA-c859-jr93-m5j4); it only calls minimatch()
+  '@swc/cli>minimatch': ^11.0.10
+  # drizzle-kit (via @payloadcms/db-sqlite) still loads @esbuild-kit, which
+  # pins esbuild 0.18 (GHSA-67mh-4wv8-2f99); it only calls transform/transformSync
+  '@esbuild-kit/core-utils>esbuild': ^0.25.12
