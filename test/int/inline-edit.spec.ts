@@ -206,6 +206,68 @@ describe('in-place text editing', () => {
     expect(textNode.data).toBe('First line\n')
   })
 
+  it('keeps a final line feed the page does not show when the text is edited', () => {
+    const summary = element('summary')
+    const textNode = summary.firstChild as Text
+    textNode.data = 'First line\n'
+    startEdit('summary', 'First line\n', true)
+    summary.textContent = 'First line edited\n'
+
+    press(summary, 'Enter', { ctrlKey: true })
+
+    expect(lastEnd()).toMatchObject({ outcome: 'commit', value: 'First line edited\n' })
+    expect(summary.firstChild).toBe(textNode)
+  })
+
+  it('keeps a hidden final line feed after a visible empty last line too', () => {
+    const summary = element('summary')
+    const textNode = summary.firstChild as Text
+    textNode.data = 'First\n\n'
+    startEdit('summary', 'First\n\n', true)
+    summary.textContent = 'Second\n\n'
+
+    press(summary, 'Enter', { ctrlKey: true })
+
+    expect(lastEnd()).toMatchObject({ outcome: 'commit', value: 'Second\n\n' })
+    expect(summary.firstChild).toBe(textNode)
+  })
+
+  it('sends cleared text as empty, without the hidden final line feed', () => {
+    const summary = element('summary')
+    const textNode = summary.firstChild as Text
+    textNode.data = 'First line\n'
+    startEdit('summary', 'First line\n', true)
+    summary.textContent = ''
+
+    press(summary, 'Enter', { ctrlKey: true })
+
+    expect(lastEnd()).toMatchObject({ outcome: 'commit', value: '' })
+  })
+
+  it('adds no line feed the field value lacks, though the page markup ends in one', () => {
+    const summary = element('summary')
+    const textNode = summary.firstChild as Text
+    textNode.data = 'First line\n'
+    startEdit('summary', 'First line', true)
+    summary.textContent = 'First line edited\n'
+
+    press(summary, 'Enter', { ctrlKey: true })
+
+    expect(lastEnd()).toMatchObject({ outcome: 'commit', value: 'First line edited' })
+  })
+
+  it('never sends a line feed for a single-line field whose markup ends in one', () => {
+    const title = element('title')
+    const textNode = title.firstChild as Text
+    textNode.data = 'Hello world\n'
+    startEdit('title', 'Hello world')
+    title.textContent = 'Hello there\n'
+
+    press(title, 'Enter')
+
+    expect(lastEnd()).toMatchObject({ outcome: 'commit', value: 'Hello there' })
+  })
+
   it('blocks Shift+Enter in a single-line field without committing', () => {
     const title = element('title')
     startEdit('title', 'Hello world')

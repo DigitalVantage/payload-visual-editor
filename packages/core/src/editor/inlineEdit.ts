@@ -21,7 +21,8 @@ export type InlineEdit = {
    * exactly one text node whose text is the field value: anything else (markup
    * inside, formatted or derived text) is not safe to edit as plain text. A
    * multiline value whose line breaks the page does not display is refused
-   * too: editing it would flatten them.
+   * too: editing it would flatten them. Final line feeds the field value ends
+   * in but the page does not show survive an edit (`keepHiddenEnd`).
    */
   start: (element: HTMLElement, request: InlineEditRequest) => boolean
 }
@@ -144,6 +145,17 @@ const placeCaret = (element: HTMLElement, point: InlineEditRequest['point']): vo
 }
 
 /**
+ * The edited text of a multiline field, with the final line feeds the field
+ * value ends in but the page never showed (CSS hides a trailing "\n"):
+ * nobody could see or remove them, so an edit keeps them. Cleared text stays
+ * empty, and line feeds only the page's markup holds are not the field's.
+ */
+const keepHiddenEnd = (read: string, originalRead: string, fieldValue: string): string => {
+  const hiddenEnd = fieldValue.startsWith(originalRead) ? fieldValue.slice(originalRead.length) : ''
+  return read !== '' && /^\n+$/.test(hiddenEnd) ? read + hiddenEnd : read
+}
+
+/**
  * In-place editing of a plain-text field on the page. The element's text node
  * belongs to the site's renderer (React and others keep a reference to it), so
  * whatever the browser does to the DOM while typing is undone at the end: the
@@ -153,6 +165,8 @@ const placeCaret = (element: HTMLElement, point: InlineEditRequest['point']): vo
 export const createInlineEdit = ({ onEnd }: InlineEditDeps): InlineEdit => {
   let active: null | {
     element: HTMLElement
+    /** The field value the admin sent, as opposed to the text the page rendered for it. */
+    fieldValue: string
     multiline: boolean
     original: string
     /** The original text as `readValue` reads it: equal on commit means untouched. */
@@ -172,7 +186,8 @@ export const createInlineEdit = ({ onEnd }: InlineEditDeps): InlineEdit => {
     if (!active) {
       return
     }
-    const { element, multiline, original, originalRead, path, previousEditable, regionId, textNode } = active
+    const { element, fieldValue, multiline, original, originalRead, path, previousEditable, regionId, textNode } =
+      active
     active = null
     element.removeEventListener('keydown', onKeyDown)
     element.removeEventListener('blur', onBlur)
@@ -180,8 +195,13 @@ export const createInlineEdit = ({ onEnd }: InlineEditDeps): InlineEdit => {
     element.removeEventListener('click', onClick)
     element.removeEventListener('dblclick', onDblClick)
     const read = outcome === 'commit' ? readValue(element, multiline) : originalRead
-    // Untouched text keeps the field value as it was, placeholder line breaks included
-    const value = read === originalRead ? original : read
+    let value = read
+    if (read === originalRead) {
+      // Untouched text keeps the field value as it was, placeholder line breaks included
+      value = original
+    } else if (multiline) {
+      value = keepHiddenEnd(read, originalRead, fieldValue)
+    }
     if (previousEditable === null) {
       element.removeAttribute('contenteditable')
     } else {
@@ -273,6 +293,7 @@ export const createInlineEdit = ({ onEnd }: InlineEditDeps): InlineEdit => {
       makeEditable(element)
       active = {
         element,
+        fieldValue: value,
         multiline,
         original: textNode.data,
         originalRead: readValue(element, multiline),
