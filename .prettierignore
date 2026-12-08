@@ -16,3 +16,4 @@ dev/tsconfig.json
 .claude/rules/standards/
 .github/instructions/standards-*
 .github/copilot-instructions.md
+eslint/standards/
