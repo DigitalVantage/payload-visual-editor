@@ -20,6 +20,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- Region labels on the page are the labels the admin shows, in its language: a field reads `Nagłówek` where the config says so, not its humanized name `Heading`, and a region of another document names its collection or global the same way. A block or field label given per language (`{ en, pl }`) is translated too, on the page, in the popover header and in the remove confirmation, where it used to show the block's slug or the field's name. `hello` carries the labels in `adminLabels`; a page on an older SDK ignores them.
 - The development warning about a marked element outside any `data-pve-scope` names the core SDK's `pveAttr.scope(…)` next to `payloadEditable.scope(…)`. It used to point sites without React at the React adapter.
 - A click or double-click on an element the page had just rendered (a fetch-and-swap refresh, a re-render after a save) used to do nothing until the SDK's debounced rescan picked the element up. It now rescans at once when the pointer lands on an element it does not know yet.
 - Dismissing the remove confirmation with Escape now acks the remove as `cancelled`. It used to stay pending on the page until it expired after 60 s, and a second remove arriving while the confirmation was open dropped the first one's ack; it now cancels the first.

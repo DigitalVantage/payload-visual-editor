@@ -10,11 +10,15 @@
 
 export type BlockSchemaLike = {
   fields: FieldSchemaLike[]
+  /** `singular` is a string, or one per language; resolve it with `resolveLabel`. */
+  labels?: { singular?: unknown }
   slug: string
 }
 
 export type TabSchemaLike = {
   fields: FieldSchemaLike[]
+  /** A string, or one per language; resolve it with `resolveLabel`. */
+  label?: unknown
   name?: string
 }
 
@@ -23,6 +27,8 @@ export type FieldSchemaLike = {
   blockReferences?: (BlockSchemaLike | string)[]
   blocks?: BlockSchemaLike[]
   fields?: FieldSchemaLike[]
+  /** A string, or one per language; resolve it with `resolveLabel`. */
+  label?: unknown
   name?: string
   tabs?: TabSchemaLike[]
   type: string

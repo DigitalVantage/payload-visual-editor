@@ -1,6 +1,6 @@
 import type { FieldSchemaLike } from '@digitalvantage/payload-visual-editor'
 
-import { resolvePopoverPermissions, resolvePopoverTarget } from '@digitalvantage/payload-visual-editor'
+import { popoverLabel, resolvePopoverPermissions, resolvePopoverTarget } from '@digitalvantage/payload-visual-editor'
 import { describe, expect, it } from 'vitest'
 
 // Mirrors dev/blocks.ts: blocks → arrays → blocks nesting
@@ -189,5 +189,19 @@ describe('resolvePopoverPermissions', () => {
     expect(resolvePopoverPermissions({ fields: docFields, getBlockType, kind: 'field', path: 'unknown.0.leaf' })).toBe(
       true,
     )
+  })
+})
+
+describe('popoverLabel', () => {
+  const target = (label: unknown) =>
+    resolvePopoverTarget({ fields: [{ label, name: 'pageTitle', type: 'text' }], path: 'pageTitle' })!
+
+  it('names a field by its label in the admin language, else by its name', () => {
+    const pl = { fallbackLanguage: 'en', language: 'pl' }
+    expect(popoverLabel(target({ en: 'Title', pl: 'Tytuł' }), {}, pl)).toBe('Tytuł')
+    expect(popoverLabel(target('Title'), {}, pl)).toBe('Title')
+    expect(popoverLabel(target(undefined), {}, pl)).toBe('Page Title')
+    // Without a language, a label given per language gives way to the name
+    expect(popoverLabel(target({ en: 'Title', pl: 'Tytuł' }), {})).toBe('Page Title')
   })
 })

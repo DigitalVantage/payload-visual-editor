@@ -65,7 +65,7 @@ export const useBlockOpHandler = ({
   const { addFieldRow, dispatchFields, getFields, moveFieldRow, removeFieldRow, setModified } = useForm()
   const { isModalOpen, openModal } = useModal()
   const uid = useId()
-  const { t } = usePveTranslation()
+  const { language, t } = usePveTranslation()
   const blocksDrawerSlug = `pve-blocks-drawer-${uid}`
   const removeConfirmSlug = `pve-remove-row-${uid}`
 
@@ -144,7 +144,7 @@ export const useBlockOpHandler = ({
         return
       case 'remove': {
         const blockType = rowBlockType(fields, op.containerPath, plan.rowIndex)
-        const labels = collectBlockLabels(schemaFields, blocksMap)
+        const labels = collectBlockLabels(schemaFields, blocksMap, language)
         // Like add: a newer remove supersedes one still waiting for confirmation
         if (pendingRemove) {
           ack(pendingRemove.opId, false, 'cancelled')

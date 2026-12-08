@@ -928,7 +928,7 @@ test.describe('visual editor', () => {
     // Hover names the other document; double-click opens it in a drawer
     const navLabel = frame.locator('[data-pve-scope="global:header"] [data-pve-field="navItems.0.label"]')
     await navLabel.hover()
-    await expect(frame.locator('[data-pve-hover-label]')).toHaveText('Header')
+    await expect(frame.locator('[data-pve-hover-label]')).toHaveText('Site header')
     await navLabel.dblclick()
 
     const drawer = page.locator('.drawer--is-open')

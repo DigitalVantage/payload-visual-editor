@@ -35,7 +35,9 @@ export {
   pathFromFormElement,
 } from './utils/formFocus.js'
 export type { FocusFormFieldArgs, RowExpansion, RowLike } from './utils/formFocus.js'
-export { buildDocRef, buildPermissionSummary, collectBlockLabels } from './utils/helloPayload.js'
+export { buildDocRef, buildPermissionSummary, collectAdminLabels, collectBlockLabels } from './utils/helloPayload.js'
+export { resolveLabel } from './utils/labels.js'
+export type { LabelLanguage } from './utils/labels.js'
 export { placePopover, translateIframePoint } from './utils/popoverPosition.js'
 export { checkRegions } from './utils/regionCheck.js'
 export type { CheckRegionsArgs } from './utils/regionCheck.js'

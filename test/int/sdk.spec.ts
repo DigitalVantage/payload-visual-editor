@@ -495,6 +495,84 @@ describe('initVisualEditing (site SDK end-to-end)', () => {
     expect(hoverLabel.textContent).toBe('Cta Label')
   })
 
+  it('labels regions with the admin labels, relative to the innermost block, and humanizes the rest', () => {
+    document.querySelector('[data-pve-field="layout.0.heading"]')!.insertAdjacentHTML(
+      'afterend',
+      `<div data-pve-container="layout.0.cards">
+        <article data-pve-field="layout.0.cards.0" data-pve-row="card1" data-pve-block-type="card">
+          <p data-pve-field="layout.0.cards.0.ctaLabel">Go</p>
+          <ul><li data-pve-field="layout.0.cards.0.links.0" data-pve-row="link1">
+            <a data-pve-field="layout.0.cards.0.links.0.label">More</a>
+          </li></ul>
+        </article>
+      </div>
+      <p data-pve-field="layout.0.subheading">Sub</p>`,
+    )
+    document.querySelector('main')!.insertAdjacentHTML('afterbegin', '<p data-pve-field="title">Page</p>')
+    document.body.insertAdjacentHTML(
+      'afterbegin',
+      `<header data-pve-scope="global:header"><span data-pve-field="navItems.0.label">Nav</span></header>`,
+    )
+    teardown = initVisualEditing({ serverURL: ADMIN_ORIGIN })
+    sendFromAdmin('hello', {
+      ...helloPayload,
+      adminLabels: {
+        blockFields: {
+          card: { ctaLabel: 'Tekst przycisku', links: 'Linki', 'links.label': 'Etykieta' },
+          hero: { heading: 'Nagłówek' },
+        },
+        collections: { pages: 'Strona' },
+        docFields: { title: 'Tytuł' },
+        globals: { header: 'Nagłówek strony' },
+      },
+      labels: { card: 'Karta', hero: 'Sekcja' },
+    })
+    const hoverLabel = overlayRoot().querySelector('[data-pve-hover-label]') as HTMLElement
+    const lockedLabel = overlayRoot().querySelector('[data-pve-locked-label]') as HTMLElement
+    const hover = (path: string) => {
+      document
+        .querySelector(`[data-pve-field="${path}"]`)!
+        .dispatchEvent(new PointerEvent('pointermove', { bubbles: true }))
+      return hoverLabel.textContent
+    }
+
+    expect(hover('title')).toBe('Tytuł')
+    expect(hover('layout.0.heading')).toBe('Nagłówek')
+    expect(hover('layout.0.cards.0.ctaLabel')).toBe('Tekst przycisku')
+    // An array row is named by its array; array rows add no key segment
+    expect(hover('layout.0.cards.0.links.0')).toBe('Linki')
+    expect(hover('layout.0.cards.0.links.0.label')).toBe('Etykieta')
+    // No admin label: the humanized name, as before
+    expect(hover('layout.0.subheading')).toBe('Subheading')
+    // Another document is named by its global's label
+    expect(hover('navItems.0.label')).toBe('Nagłówek strony')
+
+    document
+      .querySelector('[data-pve-field="layout.0.cards.0.links.0.label"]')!
+      .dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    // A click selects the nearest row first: the array row, under its blocks
+    expect(lockedLabel.textContent).toBe('Sekcja › Karta › Linki')
+  })
+
+  it('ignores admin labels that are not own string entries', () => {
+    document
+      .querySelector('[data-pve-field="layout.0.heading"]')!
+      .setAttribute('data-pve-field', 'layout.0.constructor')
+    document.querySelector('[data-pve-row="row1"]')!.setAttribute('data-pve-block-type', 'constructor')
+    teardown = initVisualEditing({ serverURL: ADMIN_ORIGIN })
+    sendFromAdmin('hello', {
+      ...helloPayload,
+      adminLabels: { blockFields: { hero: {} }, collections: {}, docFields: {}, globals: {} },
+    })
+    document
+      .querySelector('[data-pve-field="layout.0.constructor"]')!
+      .dispatchEvent(new PointerEvent('pointermove', { bubbles: true }))
+    const hoverLabel = overlayRoot().querySelector('[data-pve-hover-label]') as HTMLElement
+    expect(hoverLabel.textContent).toBe('Constructor')
+    document.querySelector('[data-pve-row="row1"]')!.dispatchEvent(new PointerEvent('pointermove', { bubbles: true }))
+    expect(hoverLabel.textContent).toBe('constructor')
+  })
+
   it('moves the locked row with Alt+arrows, within its container', () => {
     document
       .querySelector('[data-pve-container="layout"]')!

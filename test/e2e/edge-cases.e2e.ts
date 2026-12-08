@@ -73,6 +73,9 @@ test.describe('edge-case schemas', () => {
     // The row label comes from the referenced block's config, not its slug
     await frame.locator('[data-pve-block-type="feature"]').hover({ position: { x: 8, y: 8 } })
     await expect(frame.locator('[data-pve-hover-label]')).toHaveText('Feature')
+    // A field is named by its label from the config, in the admin's language, not by its name
+    await frame.locator('[data-pve-field="layout.0.cards.0.title"]').hover()
+    await expect(frame.locator('[data-pve-hover-label]')).toHaveText('Card title')
 
     // Each commit writes the field at its data path; saving proves where it landed
     const paths = [

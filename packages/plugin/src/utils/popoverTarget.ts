@@ -1,8 +1,10 @@
 import type { SanitizedFieldPermissions, SanitizedFieldsPermissions } from 'payload'
 
 import type { BlocksMapLike, FieldSchemaLike } from './fieldPaths.js'
+import type { LabelLanguage } from './labels.js'
 
 import { blocksOf, resolveDataPath } from './fieldPaths.js'
+import { resolveLabel } from './labels.js'
 
 /**
  * What the popover renders for a selected region: a leaf field
@@ -92,14 +94,22 @@ const humanize = (segment: string): string => {
   return spaced.charAt(0).toUpperCase() + spaced.slice(1)
 }
 
-/** Popover header text: block label for rows, field label (or humanized name) for leaves. */
-export const popoverLabel = (target: PopoverTarget, blockLabels: Record<string, string>): string => {
+/**
+ * Popover header text: block label for rows, field label (or humanized name)
+ * for leaves. Without `language`, a field label given per language gives way
+ * to the humanized name.
+ */
+export const popoverLabel = (
+  target: PopoverTarget,
+  blockLabels: Record<string, string>,
+  language?: LabelLanguage,
+): string => {
   if (target.kind === 'row') {
     return (target.blockType && blockLabels[target.blockType]) || target.blockType || 'Row'
   }
-  const field = target.fields[0] as undefined | { label?: unknown }
-  if (typeof field?.label === 'string') {
-    return field.label
+  const label = resolveLabel(target.fields[0]?.label, language)
+  if (label) {
+    return label
   }
   const segment = target.path
     .split('.')

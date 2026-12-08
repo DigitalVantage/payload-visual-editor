@@ -12,7 +12,8 @@ const serverURL = process.env.NEXT_PUBLIC_SERVER_URL ?? 'http://localhost:3000'
 
 export const cardBlock: Block = {
   slug: 'card',
-  fields: [{ name: 'title', type: 'text' }],
+  // A label per language, unlike its humanized name: the page's region label must show it
+  fields: [{ name: 'title', type: 'text', label: { en: 'Card title', pl: 'Tytuł karty' } }],
   labels: { plural: 'Cards', singular: 'Card' },
 }
 

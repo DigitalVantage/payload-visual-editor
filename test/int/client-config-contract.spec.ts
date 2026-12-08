@@ -12,6 +12,7 @@ import type { Block, ClientConfig, SanitizedConfig } from 'payload'
 
 import {
   checkRegions,
+  collectAdminLabels,
   collectBlockLabels,
   resolveDataPath,
   resolvePopoverTarget,
@@ -56,6 +57,8 @@ const section: Block = {
 const cta: Block = {
   slug: 'cta',
   fields: [{ name: 'links', type: 'array', fields: [{ name: 'label', type: 'text' }] }],
+  // Labels given per language reach the client config as objects
+  labels: { plural: { en: 'Calls to action', pl: 'Wezwania' }, singular: { en: 'Call to action', pl: 'Wezwanie' } },
 }
 
 let config: SanitizedConfig
@@ -68,7 +71,7 @@ beforeAll(async () => {
       {
         slug: 'pages',
         fields: [
-          { name: 'title', type: 'text' },
+          { name: 'title', type: 'text', label: { en: 'Title', pl: 'Tytuł' } },
           { name: 'layout', type: 'blocks', blockReferences: ['hero', 'section'], blocks: [] },
           { name: 'sidebar', type: 'blocks', blocks: [cta] },
           { name: 'meta', type: 'group', fields: [{ name: 'description', type: 'text' }] },
@@ -184,13 +187,56 @@ describe('client config contract (real Payload config)', () => {
     ).toEqual([])
   })
 
-  it('labels referenced and inline blocks from the client config', () => {
+  it('labels referenced and inline blocks from the client config, in the admin language', () => {
     const { blocksMap, fields } = entity('collection', 'pages')
-    expect(collectBlockLabels(fields, blocksMap)).toEqual({
-      cta: 'Cta',
+    expect(collectBlockLabels(fields, blocksMap, { fallbackLanguage: 'en', language: 'pl' })).toEqual({
+      cta: 'Wezwanie',
       gallery: 'Gallery',
       hero: 'Hero section',
       section: 'Section',
     })
+    // Without a language, a label given per language gives way to the slug
+    expect(collectBlockLabels(fields, blocksMap).cta).toBe('cta')
+  })
+
+  it('labels every field and entity from the client config, keyed as the page looks them up', () => {
+    const { blocksMap, fields } = entity('collection', 'pages')
+    const labels = collectAdminLabels({
+      blocksMap,
+      collections: clientConfig.collections,
+      fields,
+      globals: clientConfig.globals,
+      language: { fallbackLanguage: 'en', language: 'pl' },
+    })
+    // Keys restart at each block; named tabs and groups add a segment, unnamed wrappers and array rows none
+    // Payload's own fields come labelled in the language the client config was built in
+    expect(labels.docFields).toEqual({
+      createdAt: 'Created At',
+      id: 'ID',
+      layout: 'Layout',
+      meta: 'Meta',
+      'meta.description': 'Description',
+      sidebar: 'Sidebar',
+      title: 'Tytuł',
+      updatedAt: 'Updated At',
+    })
+    // Payload adds `id` (and `blockName` to blocks) itself, labelled like any field
+    const own = { blockName: 'Block Name', id: 'ID' }
+    expect(labels.blockFields).toEqual({
+      cta: { ...own, links: 'Links', 'links.id': 'ID', 'links.label': 'Label' },
+      gallery: { ...own, items: 'Items' },
+      hero: { ...own, heading: 'Heading' },
+      section: {
+        ...own,
+        children: 'Children',
+        hidden: 'Hidden',
+        left: 'Left',
+        note: 'Note',
+        style: 'Style',
+        'style.background': 'Background',
+      },
+    })
+    expect(labels.collections.pages).toBe('Page')
+    expect(labels.globals.header).toBe('Header')
   })
 })

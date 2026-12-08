@@ -10,6 +10,7 @@ import type { PopoverPoint } from '../../utils/popoverPosition.js'
 import type { PopoverTarget } from '../../utils/popoverTarget.js'
 
 import { useLatestCallback } from '../../hooks/useLatestCallback.js'
+import { usePveTranslation } from '../../hooks/usePveTranslation.js'
 import { rowBlockType } from '../../utils/blockOps.js'
 import { collectBlockLabels } from '../../utils/helloPayload.js'
 import { translateIframePoint } from '../../utils/popoverPosition.js'
@@ -48,6 +49,7 @@ export const useFieldPopover = ({
 }: FieldPopoverOptions) => {
   const [popover, setPopover] = useState<null | PopoverState>(null)
   const popoverSeqRef = useRef(0)
+  const { language } = usePveTranslation()
 
   const openPopover = useLatestCallback((payload: PveMessagePayloads['select']): boolean => {
     const region = getRegion(payload.regionId)
@@ -88,7 +90,7 @@ export const useFieldPopover = ({
     setPopover({
       anchor,
       key: `${payload.regionId}:${++popoverSeqRef.current}`,
-      label: popoverLabel(target, collectBlockLabels(schemaFields, blocksMap)),
+      label: popoverLabel(target, collectBlockLabels(schemaFields, blocksMap, language), language),
       permissions,
       target,
     })

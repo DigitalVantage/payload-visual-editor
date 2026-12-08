@@ -12,7 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { BlockOpHandlerOptions } from '../../../packages/plugin/dist/components/VisualEditorController/useBlockOpHandler.js'
 
 import { useBlockOpHandler } from '../../../packages/plugin/dist/components/VisualEditorController/useBlockOpHandler.js'
-import { form, modals, toast } from './payload-internals.mock.js'
+import { form, i18n, modals, toast } from './payload-internals.mock.js'
 
 vi.mock('../../../packages/plugin/dist/internal/payload-internals.js', () => import('./payload-internals.mock.js'))
 
@@ -20,7 +20,9 @@ const schemaFields = [
   {
     name: 'layout',
     type: 'blocks',
-    blocks: [{ slug: 'hero', fields: [{ name: 'heading', type: 'text' }] }],
+    blocks: [
+      { slug: 'hero', fields: [{ name: 'heading', type: 'text' }], labels: { singular: { en: 'Hero', pl: 'Baner' } } },
+    ],
   },
 ] as BlockOpHandlerOptions['schemaFields']
 
@@ -111,6 +113,17 @@ describe('useBlockOpHandler', () => {
     expect(form.removeFieldRow).not.toHaveBeenCalled()
     expect(sendAck).toHaveBeenCalledExactlyOnceWith({ error: 'cancelled', ok: false, opId: 'rm' })
     expect(toast.error).not.toHaveBeenCalled()
+  })
+
+  it('names the block to remove by its label in the admin language', () => {
+    i18n.language = 'pl'
+    try {
+      render(<Harness />)
+      send(op({ op: 'remove', opId: 'rm', rowId: 'b', rowIndex: 1 }))
+      expect(screen.getByText('pluginVisualEditor:removeBlockConfirm {"label":"Baner"}')).toBeTruthy()
+    } finally {
+      i18n.language = 'en'
+    }
   })
 
   it('cancels the waiting remove when a second remove arrives, then confirms the second', () => {

@@ -86,7 +86,10 @@ export const useConfig = () => ({ config })
 export const locale: { current: null | { code: string } } = { current: null }
 export const useLocale = () => locale.current
 
+export const i18n = { fallbackLanguage: 'en', language: 'en' }
+
 export const useTranslation = () => ({
+  i18n,
   t: (key: string, vars?: Record<string, unknown>) => (vars ? `${key} ${JSON.stringify(vars)}` : key),
 })
 
@@ -110,10 +113,11 @@ export const BlocksDrawer = ({ addRow, addRowIndex, drawerSlug }: BlocksDrawerPr
     </button>
   ) : null
 
-type ConfirmationModalProps = { modalSlug: string; onCancel: () => void; onConfirm: () => void }
-export const ConfirmationModal = ({ modalSlug, onCancel, onConfirm }: ConfirmationModalProps) =>
+type ConfirmationModalProps = { body?: ReactNode; modalSlug: string; onCancel: () => void; onConfirm: () => void }
+export const ConfirmationModal = ({ body, modalSlug, onCancel, onConfirm }: ConfirmationModalProps) =>
   modals.isOpen(modalSlug) ? (
     <div>
+      <p>{body}</p>
       <button
         onClick={() => {
           onConfirm()

@@ -26,7 +26,12 @@ import {
 import { normalizeBlockOps } from '../../utils/blockOps.js'
 import { diagnoseSetup, needsAttention, summarizeRegions } from '../../utils/diagnostics.js'
 import { collectRowExpansions, collectRowIsolation, focusFormField, isValidDataPath } from '../../utils/formFocus.js'
-import { buildDocRef, buildPermissionSummary, collectBlockLabels } from '../../utils/helloPayload.js'
+import {
+  buildDocRef,
+  buildPermissionSummary,
+  collectAdminLabels,
+  collectBlockLabels,
+} from '../../utils/helloPayload.js'
 import { inlineEditAvailable } from '../../utils/inlineEdit.js'
 import { buildViewPath } from '../../utils/viewPath.js'
 import { DocSwitchDrawer } from '../DocSwitchDrawer/index.js'
@@ -89,7 +94,7 @@ export const VisualEditorController = ({ blockOps, debug, inlineEdit = true }: V
   // Global blocks referenced by slug from `blockReferences`
   const blocksMap = (config.blocksMap ?? {}) as BlocksMapLike
   const locale = useLocale()
-  const { t } = usePveTranslation()
+  const { language, t } = usePveTranslation()
   const shell = usePveShell()
   // Drawer-hosted documents render this controller too (the slot renders in
   // drawers) — there it must stay inert, it has no iframe to talk to
@@ -129,11 +134,18 @@ export const VisualEditorController = ({ blockOps, debug, inlineEdit = true }: V
     })
 
   const buildHello = (): PveMessagePayloads['hello'] => ({
+    adminLabels: collectAdminLabels({
+      blocksMap,
+      collections: config.collections,
+      fields: schemaFields,
+      globals: config.globals,
+      language,
+    }),
     blockOps: enabledOps,
     breakpoint,
     docs: [buildDoc()],
     editMode,
-    labels: collectBlockLabels(schemaFields, blocksMap),
+    labels: collectBlockLabels(schemaFields, blocksMap, language),
     locale: locale?.code,
     outlineAll,
     permissions: buildPermissions(),

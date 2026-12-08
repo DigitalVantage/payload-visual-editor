@@ -1,4 +1,4 @@
-import type { PveBlockOps, PveDocRef, PveMessagePayloads, PvePermissionSummary } from '../protocol.js'
+import type { PveBlockOps, PveDocRef, PveLabels, PveMessagePayloads, PvePermissionSummary } from '../protocol.js'
 import type { ScannedRegion } from '../scanner.js'
 
 import { parseScope } from '../attrs.js'
@@ -7,6 +7,15 @@ import { ALL_BLOCK_OPS } from '../protocol.js'
 import { enclosingRowPaths, humanizePathTail, scopeMatchesDoc } from './paths.js'
 
 const CRUMB_SEPARATOR = ' › '
+
+/** An own entry of a `hello` map: `constructor` is no block or field name. */
+const ownEntry = <T>(map: Record<string, T> | undefined, key: string): T | undefined =>
+  map && Object.hasOwn(map, key) ? map[key] : undefined
+
+const labelIn = (map: Record<string, string> | undefined, key: string): string | undefined => {
+  const label = ownEntry(map, key)
+  return typeof label === 'string' && label !== '' ? label : undefined
+}
 // The label has a max width; past this many crumbs the outermost give way to `…`
 const MAX_CRUMBS = 4
 
@@ -35,6 +44,7 @@ export type DocAccess = {
  */
 export const createDocAccess = ({ isReadOnly }: { isReadOnly: () => boolean }): DocAccess => {
   let labels: Record<string, string> = {}
+  let adminLabels: null | PveLabels = null
   let docs: PveDocRef[] = []
   let permissions: null | PvePermissionSummary = null
   let blockOps: PveBlockOps = ALL_BLOCK_OPS
@@ -42,10 +52,39 @@ export const createDocAccess = ({ isReadOnly }: { isReadOnly: () => boolean }): 
   // Keyed by scope too: breadcrumbs must not borrow a block from another document
   let scopedRowBlockTypes = new Map<string, string>()
 
-  const blockLabel = (blockType: string): string => labels[blockType] ?? blockType
+  const blockLabel = (blockType: string): string => labelIn(labels, blockType) ?? blockType
+
+  /**
+   * The admin's label of the field at `path` (an array row: its array's), looked
+   * up relative to the innermost block row the page marks, as `PveLabels` keys it.
+   */
+  const fieldLabel = (path: string, scope: string): string | undefined => {
+    if (!adminLabels || !scopeMatchesDoc(scope, docs)) {
+      return undefined
+    }
+    let blockType: string | undefined
+    let key: string[] = []
+    let rowPath = ''
+    for (const segment of path.split('.')) {
+      rowPath = rowPath ? `${rowPath}.${segment}` : segment
+      if (!/^\d+$/.test(segment)) {
+        key.push(segment)
+        continue
+      }
+      const rowBlockType = scopedRowBlockTypes.get(`${scope}|${rowPath}`)
+      if (rowBlockType) {
+        blockType = rowBlockType
+        key = []
+      }
+    }
+    const byKey = blockType ? ownEntry(adminLabels.blockFields, blockType) : adminLabels.docFields
+    return labelIn(byKey, key.join('.'))
+  }
 
   const regionLabel = (region: ScannedRegion): string =>
-    region.kind === 'row' && region.blockType ? blockLabel(region.blockType) : humanizePathTail(region.path)
+    region.kind === 'row' && region.blockType
+      ? blockLabel(region.blockType)
+      : (fieldLabel(region.path, region.scope) ?? humanizePathTail(region.path))
 
   const getBlockType = (rowPath: string): string | undefined => rowBlockTypes.get(rowPath)
 
@@ -59,6 +98,7 @@ export const createDocAccess = ({ isReadOnly }: { isReadOnly: () => boolean }): 
   return {
     applyHello: (hello) => {
       labels = hello.labels ?? {}
+      adminLabels = hello.adminLabels ?? null
       docs = hello.docs ?? []
       permissions = hello.permissions ?? null
       blockOps = hello.blockOps ?? ALL_BLOCK_OPS
@@ -97,7 +137,9 @@ export const createDocAccess = ({ isReadOnly }: { isReadOnly: () => boolean }): 
       if (!parsed) {
         return scope
       }
-      return humanizePathTail('global' in parsed ? parsed.global : parsed.collection)
+      return 'global' in parsed
+        ? (labelIn(adminLabels?.globals, parsed.global) ?? humanizePathTail(parsed.global))
+        : (labelIn(adminLabels?.collections, parsed.collection) ?? humanizePathTail(parsed.collection))
     },
   }
 }

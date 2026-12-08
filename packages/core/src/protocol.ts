@@ -21,6 +21,21 @@ export type PvePermissionSummary = {
   fields: Record<string, PveFieldPermissions>
 }
 
+/**
+ * Labels the admin shows, in its language, for the page's region labels.
+ * Field labels are keyed by name path like the permission summary, but
+ * relative to the innermost block row: `docFields` holds the edited
+ * document's own fields (`title`, `meta.title`; `hello` edits one document),
+ * `blockFields[slug]` a block's fields (`heading`, `links.label`). Array rows
+ * add no segment. Collections and globals are keyed by slug.
+ */
+export type PveLabels = {
+  blockFields: Record<string, Record<string, string>>
+  collections: Record<string, string>
+  docFields: Record<string, string>
+  globals: Record<string, string>
+}
+
 export type PveRegionKind = 'container' | 'field' | 'row'
 
 export type PveRegion = {
@@ -90,11 +105,14 @@ export type PveMessagePayloads = {
   /** Undo/redo shortcut pressed on the page — the history lives in the admin. */
   history: { action: 'redo' | 'undo' }
   hello: {
+    /** Field, collection and global labels (SDK 1.2+); without them the page humanizes names. */
+    adminLabels?: PveLabels
     /** Ops enabled by plugin config; omitted = all enabled. */
     blockOps?: PveBlockOps
     breakpoint?: string
     docs: PveDocRef[]
     editMode: boolean
+    /** Block slug → block label. */
     labels: Record<string, string>
     locale?: string
     /** Outline every editable region until turned off; omitted = off. */
