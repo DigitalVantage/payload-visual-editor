@@ -3,7 +3,9 @@ import {
   hasCompatibleVersion,
   isPveMessage,
   PROTOCOL_VERSION,
+  SDK_VERSION,
 } from '@digitalvantage/payload-visual-editor-core'
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
 describe('protocol', () => {
@@ -37,5 +39,15 @@ describe('protocol', () => {
     const message = createPveMessage('edit-mode', 's', { enabled: true })
     expect(hasCompatibleVersion(message)).toBe(true)
     expect(hasCompatibleVersion({ ...message, version: 99 })).toBe(false)
+  })
+})
+
+describe('SDK_VERSION', () => {
+  // The admin compares it with its own version (setup check), so a release must bump it with the packages
+  it('is the version of all three packages', () => {
+    for (const name of ['core', 'plugin', 'react']) {
+      const manifest = JSON.parse(readFileSync(new URL(`../../packages/${name}/package.json`, import.meta.url), 'utf8'))
+      expect(manifest.version, name).toBe(SDK_VERSION)
+    }
   })
 })
